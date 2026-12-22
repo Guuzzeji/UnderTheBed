@@ -17,7 +17,10 @@ UnderTheBed is a fork of [Dozer](https://github.com/Mortennn/Dozer) by Mortennn.
 ## ⚙️ Build
 
 ```shell
-make   # runs xcodegen and opens UnderTheBed.xcodeproj
+make setup    # install xcodegen and swiftlint (Homebrew)
+make run      # build and launch
+make release  # Release build zipped to build/UnderTheBed.zip
+make open     # open the generated project in Xcode
 ```
 
 ## 🛏 UnderTheBed Icons
