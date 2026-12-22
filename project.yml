@@ -1,4 +1,4 @@
-name: Dozer
+name: UnderTheBed
 options:
   usesTabs: false
   tabWidth: 4
@@ -7,9 +7,6 @@ packages:
   MASShortcut:
     url: https://github.com/shpakovski/MASShortcut
     revision: 6f2603c6b6cc18f64a799e5d2c9d3bbc467c413a # master as of 2026-12-22; tag 2.4.0 has no Package.swift
-  Preferences:
-    url: https://github.com/sindresorhus/Settings
-    from: 2.2.1 # 2.x still ships product "Preferences"
   Defaults:
     url: https://github.com/sindresorhus/Defaults
     from: 4.2.2
@@ -17,23 +14,24 @@ packages:
     url: https://github.com/sindresorhus/LaunchAtLogin-Modern
     from: 1.1.0
 targets:
-  Dozer:
+  UnderTheBed:
     type: application
     platform: macOS
-    deploymentTarget: "14.0"
+    deploymentTarget: "26.0"
     configFiles:
       Debug: Configs/Debug.xcconfig
       Release: Configs/Release.xcconfig
     sources:
-      - Dozer
+      - UnderTheBed
     settings:
       base:
-        CODE_SIGN_ENTITLEMENTS: Dozer/Other/Dozer.entitlements
+        CODE_SIGN_ENTITLEMENTS: UnderTheBed/Other/UnderTheBed.entitlements
         CODE_SIGN_IDENTITY: "-"
+        # Kept from Dozer so existing settings, hidden apps and the shortcut carry over.
         PRODUCT_BUNDLE_IDENTIFIER: "com.mortennn.Dozer"
         SWIFT_VERSION: 5
         SWIFT_STRICT_CONCURRENCY: minimal
-        SWIFT_OBJC_BRIDGING_HEADER: Dozer/Other/bridging-header.h
+        SWIFT_OBJC_BRIDGING_HEADER: UnderTheBed/Other/bridging-header.h
         DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
         ENABLE_HARDENED_RUNTIME: true
         VERSIONING_SYSTEM: apple-generic
@@ -41,10 +39,9 @@ targets:
     dependencies:
       - package: LaunchAtLogin
       - package: Defaults
-      - package: Preferences
       - package: MASShortcut
 schemes:
-  Dozer:
+  UnderTheBed:
     build:
       targets:
-        Dozer: all
+        UnderTheBed: all

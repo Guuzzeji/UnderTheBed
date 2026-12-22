@@ -10,16 +10,16 @@ NS_ASSUME_NONNULL_BEGIN
 // caught instead of crashing the app.
 
 // Whether the framework, both classes and every selector used below resolve.
-BOOL DZMenuBarRestrictionIsAvailable(void);
+BOOL UTBMenuBarRestrictionIsAvailable(void);
 
 // macOS hides every status item except the given system items and the items of
 // the given apps. The completion runs on the main queue with the assertion to
 // hold (the restriction lasts until it is invalidated or this process exits),
 // or with an error.
-void DZMenuBarRestrictionActivate(NSArray<NSNumber *> *allowedSystemItems,
+void UTBMenuBarRestrictionActivate(NSArray<NSNumber *> *allowedSystemItems,
                                   NSArray<NSString *> *allowedBundleIdentifiers,
                                   void (^completion)(id _Nullable assertion, NSError * _Nullable error));
 
-void DZMenuBarRestrictionInvalidate(id assertion);
+void UTBMenuBarRestrictionInvalidate(id assertion);
 
 NS_ASSUME_NONNULL_END

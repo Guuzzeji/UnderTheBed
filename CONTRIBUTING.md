@@ -1,6 +1,6 @@
-# Contributing to Dozer
+# Contributing to UnderTheBed
 
-There are various ways to contribute to Dozer, and all are welcome and appreciated!
+There are various ways to contribute to UnderTheBed, and all are welcome and appreciated!
 
 - [Bug reports](#bug-reports)
 - [Feature requests](#feature-requests)

@@ -7,7 +7,7 @@ import Defaults
 
 /// Hiding on macOS 27+, where a 10_000 pt status item no longer pushes other items off-screen.
 /// macOS is asked to keep every running app visible except the ones the user picked in the Apps pane.
-/// Hiding is per app, and needs no permission: Dozer never reads where other apps' items sit.
+/// Hiding is per app, and needs no permission: UnderTheBed never reads where other apps' items sit.
 enum NativeHiding {
     static let isNeeded = ProcessInfo.processInfo.isOperatingSystemAtLeast(
         OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
@@ -17,17 +17,17 @@ enum NativeHiding {
     private static let systemItems = (0..<64).map { NSNumber(value: $0) }
     /// What the bar should look like now, kept so an app launch or a list edit can re-apply it.
     private static var hiding = false
-    private static var keepDozer = true
+    private static var keepSelf = true
     private static var launchObserver: NSObjectProtocol?
-    /// A hidden app shown for now, picked from the Dozer menu.
+    /// A hidden app shown for now, picked from the UnderTheBed menu.
     static var revealed: String?
     static var isHiding: Bool { hiding }
 
     /// Hides the apps in `Defaults[.hiddenApps]`, or shows everything when `hidden` is false.
-    /// `keepDozer: false` also hides Dozer's own icon. `completion` runs once macOS has answered.
-    static func apply(hidden: Bool, keepDozer: Bool, completion: (() -> Void)? = nil) {
+    /// `keepSelf: false` also hides UnderTheBed's own icon. `completion` runs once macOS has answered.
+    static func apply(hidden: Bool, keepSelf: Bool, completion: (() -> Void)? = nil) {
         hiding = hidden
-        self.keepDozer = keepDozer
+        self.keepSelf = keepSelf
         guard hidden else {
             release()
             completion?()
@@ -35,7 +35,7 @@ enum NativeHiding {
         }
         observeLaunches()
         var hiddenApps = Set(Defaults[.hiddenApps])
-        if !keepDozer {
+        if !keepSelf {
             hiddenApps.insert(AppInfo.bundleIdentifier)
         }
         if let revealed {
@@ -43,7 +43,7 @@ enum NativeHiding {
         }
         // macOS takes an allow-list, so list every running app except the hidden ones.
         let visible = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)).subtracting(hiddenApps)
-        DZMenuBarRestrictionActivate(systemItems, Array(visible)) { newAssertion, error in
+        UTBMenuBarRestrictionActivate(systemItems, Array(visible)) { newAssertion, error in
             defer { completion?() }
             if let error {
                 NSLog("NativeHiding: hiding failed: \(error)")
@@ -51,7 +51,7 @@ enum NativeHiding {
             }
             // Shown again while macOS was still answering.
             guard hiding, let newAssertion else {
-                newAssertion.map(DZMenuBarRestrictionInvalidate)
+                newAssertion.map(UTBMenuBarRestrictionInvalidate)
                 return
             }
             // Swap after the new restriction holds, so the bar doesn't flash everything in between.
@@ -60,14 +60,31 @@ enum NativeHiding {
         }
     }
 
+    /// Running apps that can own a menu bar icon, plus hidden apps that are not running now.
+    static func candidates(hidden: Set<String>) -> [(bundle: String, name: String)] {
+        var names: [String: String] = [:]
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy != .prohibited {
+            // Helpers nested in another app's bundle (Claude Helper, Raycast Prewarm, ...) never own their own icon.
+            guard let bundle = app.bundleIdentifier, bundle != AppInfo.bundleIdentifier,
+                  let url = app.bundleURL, url.pathExtension == "app",
+                  !url.deletingLastPathComponent().path.contains(".app/") else { continue }
+            names[bundle] = app.localizedName ?? url.deletingPathExtension().lastPathComponent
+        }
+        for bundle in hidden where names[bundle] == nil {
+            names[bundle] = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)?
+                .deletingPathExtension().lastPathComponent ?? bundle
+        }
+        return names.map { ($0.key, $0.value) }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     /// Re-applies the current state, after the hidden-apps list changed.
     static func reapply(completion: (() -> Void)? = nil) {
-        apply(hidden: hiding, keepDozer: keepDozer, completion: completion)
+        apply(hidden: hiding, keepSelf: keepSelf, completion: completion)
     }
 
     private static func release() {
         if let assertion {
-            DZMenuBarRestrictionInvalidate(assertion)
+            UTBMenuBarRestrictionInvalidate(assertion)
         }
         assertion = nil
     }

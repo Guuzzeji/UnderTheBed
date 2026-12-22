@@ -1,7 +1,7 @@
 build/
 .build/
 Releases/
-Dozer.xcodeproj/
+UnderTheBed.xcodeproj/
 Credentials/
 Carthage/
 

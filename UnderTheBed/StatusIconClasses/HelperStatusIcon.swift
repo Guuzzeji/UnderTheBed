@@ -37,7 +37,7 @@ class HelperstatusIcon {
     }
 
     /// On macOS 27+ the length trick no longer hides anything, so only the state changes
-    /// and `DozerIcons` hides apps through `NativeHiding`.
+    /// and `BedIcons` hides apps through `NativeHiding`.
     private(set) var isShown = true
 
     func show() {
@@ -67,23 +67,14 @@ class HelperstatusIcon {
             fatalError("helper status item button failed")
         }
         statusIconButton.image = Icons().helperstatusIcon
-        statusIconButton.image!.isTemplate = true
     }
 
     func setSize() {
         if isShown || NativeHiding.isNeeded {
             statusIcon.length = StatusIconLength.show
         }
-        guard let statusIconButton = statusIcon.button else {
-            fatalError("helper status item button failed")
-        }
-        let image = statusIconButton.image
-        var size = DozerIcons.shared.iconFontSize
-        if self.type == .remove {
-            size /= 2
-        }
-        image?.size = NSSize(width: size, height: size)
-        statusIconButton.image = image
+        // Re-render the symbol at the new point size; resizing the image would squash the wide bed.
+        setIcon()
     }
 
     func showRemoveIcons() {}
@@ -92,10 +83,10 @@ class HelperstatusIcon {
     func statusIconClicked(_ sender: AnyObject?) {}
 
     var xPositionOnScreen: CGFloat {
-        guard let dozerIconFrame = statusIcon.button?.window?.frame else {
+        guard let bedIconFrame = statusIcon.button?.window?.frame else {
             return 0
         }
-        let dozerIconXPosition = dozerIconFrame.origin.x
-        return dozerIconXPosition
+        let bedIconXPosition = bedIconFrame.origin.x
+        return bedIconXPosition
     }
 }

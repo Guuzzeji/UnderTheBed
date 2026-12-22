@@ -5,10 +5,14 @@
 import Cocoa
 import Defaults
 
-class RemoveStatusIcon: HelperstatusIcon {
+class NormalStatusIcon: HelperstatusIcon {
     override init() {
         super.init()
-        type = .remove
+        type = .normal
+        // macOS 27+: the dot lists the hidden apps instead of showing them all.
+        if NativeHiding.isNeeded {
+            AppMenu.attach(to: statusIcon)
+        }
     }
 
     override func statusIconClicked(_: AnyObject?) {
@@ -16,21 +20,21 @@ class RemoveStatusIcon: HelperstatusIcon {
             return
         }
 
+        if currentEvent.modifierFlags.contains(.option) &&
+            !currentEvent.modifierFlags.contains(.control) &&
+            !currentEvent.modifierFlags.contains(.command) {
+            BedIcons.shared.handleOptionClick()
+
+            return
+        }
+
         switch currentEvent.type {
         case .leftMouseDown:
-            DozerIcons.shared.toggleRemove()
+            BedIcons.shared.toggle()
         case .rightMouseDown:
-            appDelegate.preferencesWindowController.show(preferencePane: .general)
+            SettingsWindow.show(.general)
         default:
             break
         }
-    }
-
-    override func setIcon() {
-        guard let statusIconButton = statusIcon.button else {
-            fatalError("helper status item button failed")
-        }
-        statusIconButton.image = Icons().removeStatusIcon
-        statusIconButton.image!.isTemplate = true
     }
 }

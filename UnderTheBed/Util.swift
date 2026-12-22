@@ -18,20 +18,19 @@ extension NSButton {
 
 struct Icons {
     var helperstatusIcon: NSImage {
-        let size = Defaults[.iconSize]
-        return create(image: "HelperStatusItemIcon", size, size)
+        create(pointSize: CGFloat(Defaults[.iconSize]))
     }
 
     var removeStatusIcon: NSImage {
-        let size = Defaults[.iconSize] / 2
-        return create(image: "HelperStatusItemIcon", size, size)
+        create(pointSize: CGFloat(Defaults[.iconSize]) / 2)
     }
 
-    private func create(image name: String, _ width: Int, _ height: Int) -> NSImage {
-        guard let image = Bundle.main.image(forResource: NSImage.Name(name)) else {
+    private func create(pointSize: CGFloat) -> NSImage {
+        guard let image = NSImage(systemSymbolName: "bed.double.fill", accessibilityDescription: "UnderTheBed")?
+            .withSymbolConfiguration(.init(pointSize: pointSize, weight: .regular)) else {
             fatalError("get image failed")
         }
-        image.size = NSSize(width: width, height: height)
+        image.isTemplate = true
         return image
     }
 }

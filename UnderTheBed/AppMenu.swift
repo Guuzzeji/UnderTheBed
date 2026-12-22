@@ -5,7 +5,7 @@
 import Cocoa
 import Defaults
 
-/// macOS 27+: the Dozer icon's menu. It lists the hidden apps; picking one shows only that app's
+/// macOS 27+: the UnderTheBed icon's menu. It lists the hidden apps; picking one shows only that app's
 /// icon and opens its menu, so the bar never fills up with every hidden icon at once.
 final class AppMenu: NSObject, NSMenuDelegate {
     private static let shared = AppMenu()
@@ -38,7 +38,7 @@ final class AppMenu: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let add = NSMenu()
-        for (bundle, name) in Apps.candidates(hidden: Set(hidden)) where !hidden.contains(bundle) {
+        for (bundle, name) in NativeHiding.candidates(hidden: Set(hidden)) where !hidden.contains(bundle) {
             let item = add.addItem(withTitle: name, action: #selector(addApp(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = bundle
@@ -73,11 +73,11 @@ final class AppMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleAll() {
-        DozerIcons.shared.toggle()
+        BedIcons.shared.toggle()
     }
 
     @objc private func openSettings() {
-        appDelegate.preferencesWindowController.show(preferencePane: .apps)
+        SettingsWindow.show(.apps)
     }
 
     /// Opens the app's menu bar menu by pressing its icon. Needs Accessibility; without it, the icon
@@ -109,7 +109,7 @@ final class AppMenu: NSObject, NSMenuDelegate {
         var ticks = 0
         watcher = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
             ticks += 1
-            if DozerIcons.shared.isUserInteractingWithStatusBar() {
+            if BedIcons.shared.isUserInteractingWithStatusBar() {
                 sawMenu = true
                 return
             }

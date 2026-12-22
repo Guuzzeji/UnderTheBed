@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import Cocoa
-import Preferences
 import Defaults
 
 extension Defaults.Keys {
@@ -12,13 +11,13 @@ extension Defaults.Keys {
     static let hideAfterDelayEnabled: Defaults.Key<Bool> = Key<Bool>("hideAfterDelayEnabled", default: false)
     static let hideAfterDelay: Defaults.Key<TimeInterval> = Key<TimeInterval>("hideAfterDelay", default: 10)
     static let noIconMode: Defaults.Key<Bool> = Key<Bool>("noIconMode", default: false)
-    static let removeDozerIconEnabled: Defaults.Key<Bool> = Key<Bool>("removeStatusIconEnabled", default: false)
+    static let removeBedIconEnabled: Defaults.Key<Bool> = Key<Bool>("removeStatusIconEnabled", default: false)
     static let showIconAndMenuEnabled: Defaults.Key<Bool> = Key<Bool>("showIconAndMenuEnabled", default: false)
     static let iconSize: Defaults.Key<Int> = Key<Int>("fontSize", default: 10)
     static let buttonPadding: Defaults.Key<CGFloat> = Key<CGFloat>("buttonPadding", default: 25)
     static let animationEnabled: Defaults.Key<Bool> = Key<Bool>("animationEnabeld", default: false)
     static let isShortcutSet: Defaults.Key<Bool> = Key<Bool>("isShortcutSet", default: false)
-    /// Bundle identifiers hidden by the Dozer icon on macOS 27+.
+    /// Bundle identifiers hidden by the UnderTheBed icon on macOS 27+.
     static let hiddenApps: Defaults.Key<[String]> = Key<[String]>("hiddenApps", default: [])
 }
 
@@ -26,16 +25,6 @@ struct UserDefaultKeys {
     struct Shortcuts {
         static let ToggleMenuItems: String = "toggleMenuItems"
     }
-}
-
-extension NSStoryboard.Name {
-    static let preferences: NSStoryboard.Name = NSStoryboard.Name("Preferences")
-}
-
-extension Preferences.PaneIdentifier {
-    static let dozer = Self("dozer")
-    static let general = Self("general")
-    static let apps = Self("apps")
 }
 
 struct AppInfo {
@@ -59,7 +48,7 @@ enum StatusIconType {
     case remove
 }
 
-enum DozerIcon {
+enum BedIcon {
     case remove
     case normalLeft
     case normalRight
