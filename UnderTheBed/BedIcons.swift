@@ -111,7 +111,7 @@ public final class BedIcons {
         didSet {
             Defaults[.showIconAndMenuEnabled] = self.enableIconAndMenu
             if self.enableIconAndMenu == false {
-                _ = BedIcons.toggleDockIcon(showIcon: false)
+                BedIcons.toggleDockIcon(showIcon: false)
                 SettingsWindow.show(.general)
             }
         }
@@ -186,14 +186,14 @@ public final class BedIcons {
             previousApp = NSWorkspace.shared.frontmostApplication!
         }
         if Defaults[.showIconAndMenuEnabled] {
-            _ = BedIcons.toggleDockIcon(showIcon: true)
+            BedIcons.toggleDockIcon(showIcon: true)
             NSApp.activate(ignoringOtherApps: true)
         }
     }
 
     public func hideIconAndMenu() {
         if Defaults[.showIconAndMenuEnabled] {
-            _ = BedIcons.toggleDockIcon(showIcon: false)
+            BedIcons.toggleDockIcon(showIcon: false)
             if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == AppInfo.bundleIdentifier {
                 previousApp.activate()
             }
@@ -232,7 +232,6 @@ public final class BedIcons {
 
     // MARK: Show/hide lifecycle
     private func didShowStatusBarIcons() {
-        //startTimer()
         startUserInteractionTimer()
     }
 
@@ -337,11 +336,11 @@ public final class BedIcons {
     }
 
     /// hide and show dock icon and thus its menu bar: to free up space to show more menu bar icons
-    public class func toggleDockIcon(showIcon state: Bool) -> Bool {
+    public class func toggleDockIcon(showIcon state: Bool) {
         if state {
-            return NSApp.setActivationPolicy(NSApplication.ActivationPolicy.regular)
+            NSApp.setActivationPolicy(NSApplication.ActivationPolicy.regular)
         } else {
-            return NSApp.setActivationPolicy(NSApplication.ActivationPolicy.accessory)
+            NSApp.setActivationPolicy(NSApplication.ActivationPolicy.accessory)
         }
     }
 

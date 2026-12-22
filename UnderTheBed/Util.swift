@@ -5,17 +5,6 @@
 import Cocoa
 import Defaults
 
-extension NSButton {
-    var isChecked: Bool {
-        get {
-            state == .on
-        }
-        set {
-            state = newValue ? .on : .off
-        }
-    }
-}
-
 struct Icons {
     var helperstatusIcon: NSImage {
         create(pointSize: CGFloat(Defaults[.iconSize]))

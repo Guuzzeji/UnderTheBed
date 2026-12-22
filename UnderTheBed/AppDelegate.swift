@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             BedIcons.shared.hideAtLaunch()
         }
 
-        _ = BedIcons.toggleDockIcon(showIcon: false)
+        BedIcons.toggleDockIcon(showIcon: false)
     }
 
     // Show all UnderTheBed icons when opening UnderTheBed from Finder etc.

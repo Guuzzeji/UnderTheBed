@@ -20,7 +20,6 @@ class HelperstatusIcon {
     init() {
         type = .normal
         statusIcon.length = StatusIconLength.show
-        statusIcon.highlightMode = false
 
         guard let statusIconButton = statusIcon.button else {
             fatalError("helper status item button failed")
@@ -30,10 +29,6 @@ class HelperstatusIcon {
         statusIconButton.action = #selector(statusIconClicked(_:))
         setIcon()
         statusIconButton.sendAction(on: [.leftMouseDown, .rightMouseDown])
-    }
-
-    deinit {
-        print("status item has been deallocated")
     }
 
     /// On macOS 27+ the length trick no longer hides anything, so only the state changes
@@ -76,8 +71,6 @@ class HelperstatusIcon {
         // Re-render the symbol at the new point size; resizing the image would squash the wide bed.
         setIcon()
     }
-
-    func showRemoveIcons() {}
 
     @objc
     func statusIconClicked(_ sender: AnyObject?) {}
