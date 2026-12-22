@@ -14,6 +14,23 @@
 
 UnderTheBed is a fork of [Dozer](https://github.com/Mortennn/Dozer) by Mortennn.
 
+## Why
+
+> Anton just sits there and does his job. He doesn't complain.
+>
+> — Bertram Gilfoyle, on his server Anton, *Silicon Valley* (paraphrased)
+
+That's the whole idea. UnderTheBed has one job: get your menu bar icons out of sight. No accounts, no dashboard, no onboarding, no random crap, and it doesn't bitch about it.
+
+```text
+ What other menu bar apps ship          What UnderTheBed ships
+ ─────────────────────────────          ──────────────────────
+ AI assistant                           hides icons
+ cloud sync                             hides icons
+ "What's new in 3.0" popup              hides icons
+ subscription                           hides icons, quietly
+```
+
 ## ⚙️ Build
 
 ```shell

@@ -40,3 +40,5 @@ Any change to `BedIcons` or the status icon classes must keep both paths working
 
 ## Notes and learnings
 Record non-obvious findings in `docs/learnings.md` (one short entry each). Longer write-ups, plans and reviews go in `docs/notes/YYYY-MM-DD-topic.md`. Read `docs/learnings.md` before touching menu bar hiding.
+
+Project skills in `.claude/skills/`: `install-app` (after code changes), `update-learnings` (end of a task that taught something), `update-readme` (after user-visible changes), `connect-developer-id` (signing).
