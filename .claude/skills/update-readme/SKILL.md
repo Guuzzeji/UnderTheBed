@@ -16,17 +16,16 @@ git diff --stat "$base"..HEAD -- UnderTheBed project.yml Makefile
 Also include uncommitted work from the current task. From these changes, list only what a user can see or do differently:
 - new or removed features, settings, menu items or shortcuts
 - visual changes: the icon, menus, the Settings window
-- behavior that differs between macOS 26 and macOS 27
 - requirements (minimum macOS, permissions) and `make` commands
 
 If nothing on the list affects users, say so and stop.
 
 ## 2. Edit README.md
-- Update the existing section that covers each change: Build, UnderTheBed Icons, Usage, Interactions or Requirements. Add a section only when nothing fits.
-- Keep the macOS 26 and macOS 27 instructions separate, since the two work differently.
+- Update the sections that cover each change. A new feature gets a row in "At a glance", plus steps under "How to use" and a line under "Settings" if it has a setting. Add a section only when nothing fits.
 - Remove text that the change made untrue.
-- **Visual changes:** ask the user for a screenshot. Save it as `docs/images/<topic>.png` and link it from the README. Never invent or describe a screenshot you have not seen.
-- **Do not touch the "Why" section** (the Anton quote and the table). It is the project's voice, so leave it as it is unless the user asks.
+- **Visual changes:** ask the user before capturing anything, and show them every image before it is committed. Save images in `docs/images/` and link them from the README. Never include the desktop, wallpaper, clock, date, battery, or the Hidden Apps pane (it lists the user's apps).
+  - Settings window: open it from the bed menu (`osascript`, System Events, `click menu item "Settings…"`), find its window number with `CGWindowListCopyWindowInfo`, then run `screencapture -x -o -l <window number>`. This captures the window alone, with no shadow or desktop.
+  - Menu bar demo GIF: record a real session with the bed menu open. Get the bed icon and menu item positions from System Events (`position`/`size` of `menu bar item 1 of menu bar 1` of process "UnderTheBed" and of its menu items). Build `mouse.swift` (next to this file) with `swiftc -O -o <scratchpad>/mouse`. Start `screencapture -v -V <seconds> -C -k -R<x>,0,<w>,<h> demo.mov` in the background. Then script `mouse glide`/`mouse click` to open the menu, choose Show All Icons, and choose Hide Icons. Always click with explicit coordinates, because open menus drop mouse moves. Check a contact sheet of frames before converting. Convert with `ffmpeg -vf "fps=25,scale=728:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse"` and keep the result under about 3 MB. Ask the user which window may appear behind the menu. Never use the desktop: its folder names are personal.
 
 ## 3. Unslop the writing
 Invoke the `unslop` skill (`unslop:unslop`) and apply only its sign audit and Copy pass (section 4) to the README text you changed. The README has no layout, color or motion to redesign, so skip its direction, visual and video steps, and do not stop to ask for a design direction. In practice:

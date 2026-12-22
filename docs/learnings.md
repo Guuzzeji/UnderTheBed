@@ -7,7 +7,6 @@
 - **Swap restrictions, don't release first.** Hold the new assertion before invalidating the old one, or every icon flashes back for a moment.
 - **No Accessibility permission is needed to hide.** It is only needed to press a revealed app's icon from the bed menu (`AXExtrasMenuBar`).
 - **Menu bar height is not fixed.** It is 24 to 37 pt depending on the display and notch. Detect an open menu by its pop-up menu window level, not by a height.
-- **Icon x-position is 0 when the status item has no window.** Don't use x-position as an identity.
 
 ## AppKit / SwiftUI
 - **Agent apps (`LSUIElement`) get no SwiftUI `Settings` scene.** Host the settings view in an `NSWindow` via `NSHostingController`.
@@ -19,3 +18,8 @@
 - **Ad-hoc signing turns off the hardened runtime** at build time, even with `ENABLE_HARDENED_RUNTIME` set. Fine for local builds; notarized releases need a Developer ID.
 - **Ad hoc builds lose the Accessibility permission on every rebuild.** Each build gets a new signature, so macOS treats it as a new app. Developer ID signing (`Configs/Signing.local.xcconfig`) keeps the permission.
 - **xcodebuild prints DVTCoreDevice and CoreSimulator errors** when Xcode and its simulator runtime are out of sync. They do not affect macOS builds.
+
+## Screenshots
+- **The macOS 27 menu bar is see-through.** Any crop of it shows whatever is behind it, so check every frame before publishing.
+- **Open menus drop synthetic mouse moves.** When scripting clicks with CGEvent, post the click at explicit coordinates, not at the cursor's current position.
+- **`screencapture -o -l <window number>` captures one window alone,** with no shadow and no desktop.

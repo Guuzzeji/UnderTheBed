@@ -25,7 +25,7 @@ pgrep -lx UnderTheBed
 ps -o comm= -p "$(pgrep -x UnderTheBed)"   # expect /Applications/UnderTheBed.app/...
 plutil -p /Applications/UnderTheBed.app/Contents/Info.plist | grep -E 'CFBundle(ShortVersionString|Version)"'
 ```
-Then ask the user to check by hand what changed: the bed icon in the menu bar, its menu, and the Settings window (right-click the icon on macOS 26, or "Settings…" in the menu on macOS 27).
+Then ask the user to check by hand what changed: the bed icon in the menu bar, its menu, and the Settings window ("Settings…" in the bed menu).
 
 ## Permissions after reinstalling
 With the default ad hoc signing, every build has a new code signature, so macOS forgets the Accessibility permission. Tell the user to turn UnderTheBed off and on again in System Settings → Privacy & Security → Accessibility if the bed menu no longer opens app menus. Signing with a Developer ID (the `connect-developer-id` skill) keeps the permission across builds.

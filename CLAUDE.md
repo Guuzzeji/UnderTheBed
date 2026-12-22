@@ -1,6 +1,6 @@
 # UnderTheBed
 
-macOS menu bar app that hides other apps' menu bar icons. Fork of Dozer. Swift + one Objective-C shim, AppKit with a SwiftUI settings window. Supports macOS 26 and 27, which hide icons in two different ways.
+macOS menu bar app that hides other apps' menu bar icons. Originally based on Dozer. Swift + one Objective-C shim, AppKit with a SwiftUI settings window. Requires macOS 27.
 
 ## Commands
 ```shell
@@ -19,21 +19,17 @@ make clean      # remove build/ and the generated project
 
 ## Layout (`UnderTheBed/`)
 - `AppDelegate.swift`, `Other/main.swift`: startup; binds the MASShortcut toggle.
-- `BedIcons.swift`: singleton that owns the bed status items, show/hide/toggle state, auto-hide timers.
-- `StatusIconClasses/`: `HelperStatusIcon` (base status item), `NormalStatusIcon` (bed), `RemoveStatusIcon` (optional second section, macOS 26 only).
-- `NativeHiding.swift`: macOS 27 hiding. Calls the private MenuBarClientCore allow-list API through `Other/MenuBarRestriction.{h,m}`, which catches Objective-C exceptions if the API changes.
-- `AppMenu.swift`: macOS 27 bed menu: lists hidden apps, reveals one and presses its icon via Accessibility.
+- `BedIcons.swift`: singleton that owns the bed status item, show/hide/toggle, auto-hide timers, and observes the `Defaults` keys that settings write.
+- `NativeHiding.swift`: does the hiding. Calls the private MenuBarClientCore allow-list API through `Other/MenuBarRestriction.{h,m}`, which catches Objective-C exceptions if the API changes.
+- `AppMenu.swift`: the bed menu: lists hidden apps, reveals one and presses its icon via Accessibility.
 - `SettingsView.swift`: SwiftUI settings window hosted in an AppKit `NSWindow` (agent apps have no SwiftUI `Settings` scene).
-- `Constants.swift`: `Defaults` keys and small enums. `Util.swift`: bed icon images.
+- `Constants.swift`: `Defaults` keys and app info.
 
-## Two hiding paths
-`NativeHiding.isNeeded` (macOS 27+) picks the path.
-- macOS 26: classic Dozer trick. A bed status item grows to 10,000 pt and pushes items to its left off screen. Two or three bed icons; position on screen decides which is which.
-- macOS 27: the length trick no longer works. One bed icon; the user picks apps in Settings, and macOS is told to show every running app except those.
-Any change to `BedIcons` or the status icon classes must keep both paths working.
+## How hiding works
+macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other items off screen). `NativeHiding` instead gives macOS an allow-list: every running app except the hidden ones. One bed icon; its menu (`AppMenu`) lists hidden apps. macOS 26 support was removed on purpose; don't add OS version checks back.
 
 ## Rules
-- Bundle id stays `com.mortennn.Dozer` so Dozer users keep their settings. `Defaults` key strings (including the misspelled ones) must not change for the same reason.
+- Bundle id is `com.guuzzeji.UnderTheBed`. Renaming a `Defaults` key string resets that setting for existing users.
 - New source files start with the MPL 2.0 header used in every existing file.
 - `ponytail:` comments mark known, deliberate shortcuts and their limit.
 - Dependencies are SPM packages in `project.yml`: Defaults, LaunchAtLogin-Modern, MASShortcut (pinned to a revision).

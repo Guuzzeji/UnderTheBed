@@ -7,8 +7,8 @@ Open an issue and mention your UnderTheBed version and macOS version.
 
 ## Code
 ```shell
-git clone https://github.com/Guuzzeji/Dozer-Modern
-cd Dozer-Modern
+git clone https://github.com/Guuzzeji/UnderTheBed
+cd UnderTheBed
 make setup   # installs xcodegen and swiftlint
 make run     # builds and launches the app
 ```
