@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import Cocoa
-import Sparkle
 import Preferences
 
 final class Dozer: NSViewController, PreferencePane {
@@ -25,8 +24,8 @@ final class Dozer: NSViewController, PreferencePane {
             versionLabel.stringValue = "\(releaseVersionNumber) (\(buildVersionNumber))"
         }
 
-        checkForUpdates.target = SUUpdater.shared()!
-        checkForUpdates.action = #selector(SUUpdater.shared()!.checkForUpdates(_:))
+        // ponytail: hidden not deleted, XIB constraints anchor Quit to it; remove in XIB redesign
+        checkForUpdates.isHidden = true
 
         quit.action = #selector(NSApp.terminate(_:))
     }

@@ -36,12 +36,22 @@ class HelperstatusIcon {
         print("status item has been deallocated")
     }
 
+    /// On macOS 27+ the length trick no longer hides anything, so only the state changes
+    /// and `DozerIcons` hides apps through `NativeHiding`.
+    private(set) var isShown = true
+
     func show() {
-        statusIcon.length = StatusIconLength.show
+        isShown = true
+        if !NativeHiding.isNeeded {
+            statusIcon.length = StatusIconLength.show
+        }
     }
 
     func hide() {
-        statusIcon.length = StatusIconLength.hide
+        isShown = false
+        if !NativeHiding.isNeeded {
+            statusIcon.length = StatusIconLength.hide
+        }
     }
 
     func toggle() {
@@ -61,7 +71,7 @@ class HelperstatusIcon {
     }
 
     func setSize() {
-        if statusIcon.length != StatusIconLength.hide {
+        if isShown || NativeHiding.isNeeded {
             statusIcon.length = StatusIconLength.show
         }
         guard let statusIconButton = statusIcon.button else {
@@ -80,14 +90,6 @@ class HelperstatusIcon {
 
     @objc
     func statusIconClicked(_ sender: AnyObject?) {}
-
-    var isShown: Bool {
-        statusIcon.length == StatusIconLength.show
-    }
-
-    var isHidden: Bool {
-        statusIcon.length == StatusIconLength.hide
-    }
 
     var xPositionOnScreen: CGFloat {
         guard let dozerIconFrame = statusIcon.button?.window?.frame else {

@@ -18,6 +18,8 @@ extension Defaults.Keys {
     static let buttonPadding: Defaults.Key<CGFloat> = Key<CGFloat>("buttonPadding", default: 25)
     static let animationEnabled: Defaults.Key<Bool> = Key<Bool>("animationEnabeld", default: false)
     static let isShortcutSet: Defaults.Key<Bool> = Key<Bool>("isShortcutSet", default: false)
+    /// Bundle identifiers hidden by the Dozer icon on macOS 27+.
+    static let hiddenApps: Defaults.Key<[String]> = Key<[String]>("hiddenApps", default: [])
 }
 
 struct UserDefaultKeys {
@@ -33,6 +35,7 @@ extension NSStoryboard.Name {
 extension Preferences.PaneIdentifier {
     static let dozer = Self("dozer")
     static let general = Self("general")
+    static let apps = Self("apps")
 }
 
 struct AppInfo {

@@ -4,7 +4,6 @@
 
 import Cocoa
 import MASShortcut
-import Sparkle
 import Defaults
 import Preferences
 
@@ -33,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     lazy var preferences: [PreferencePane] = [
         Dozer(),
         General()
-    ]
+    ] + (NativeHiding.isNeeded ? [Apps()] : [])
 
     lazy var preferencesWindowController = PreferencesWindowController(
         preferencePanes: preferences,

@@ -15,11 +15,12 @@ public final class DozerIcons {
     private init() {
         dozerIcons.append(NormalStatusIcon())
 
-        if !hideBothDozerIcons  || !Defaults[.isShortcutSet] {
+        // macOS 27+ hides by app, so the left icon alone marks what to hide; the right icon has no job.
+        if !NativeHiding.isNeeded && (!hideBothDozerIcons || !Defaults[.isShortcutSet]) {
             dozerIcons.append(NormalStatusIcon())
         }
 
-        if enableRemoveDozerIcon {
+        if enableRemoveDozerIcon && !NativeHiding.isNeeded {
             dozerIcons.append(RemoveStatusIcon())
         }
 
@@ -75,11 +76,15 @@ public final class DozerIcons {
     }
 
     public func triggerHideBothDozerIcons() {
+        guard !NativeHiding.isNeeded else {
+            show()
+            return
+        }
         let normalStatusIconsCount = dozerIcons.filter { $0.type == .normal}.count
         if hideBothDozerIcons && Defaults[.isShortcutSet] {
             if normalStatusIconsCount == 2 {
-                let rightDozerIconXPos = get(dozerIcon: .normalRight).xPositionOnScreen
-                dozerIcons.removeAll { $0.xPositionOnScreen == rightDozerIconXPos }
+                let rightDozerIcon = get(dozerIcon: .normalRight)
+                dozerIcons.removeAll { $0 === rightDozerIcon }
             }
         } else if !hideBothDozerIcons && Defaults[.isShortcutSet] || !Defaults[.isShortcutSet] {
             if normalStatusIconsCount == 1 {
@@ -93,7 +98,7 @@ public final class DozerIcons {
     public var enableRemoveDozerIcon: Bool = Defaults[.removeDozerIconEnabled] {
         didSet {
             Defaults[.removeDozerIconEnabled] = self.enableRemoveDozerIcon
-            if enableRemoveDozerIcon {
+            if enableRemoveDozerIcon && !NativeHiding.isNeeded {
                 dozerIcons.append(RemoveStatusIcon())
             } else {
                 dozerIcons.removeAll { $0.type == .remove }
@@ -278,7 +283,8 @@ public final class DozerIcons {
     /// Will fail silently if statusIcon does not exist
     private func perform(action: StatusIconAction, statusIcon: DozerIcon) {
         if statusIcon == .remove {
-            guard Defaults[.removeDozerIconEnabled] else {
+            // macOS 27+ never creates the remove icon: the Apps list replaces its always-hidden section.
+            guard Defaults[.removeDozerIconEnabled] && !NativeHiding.isNeeded else {
                 return
             }
         }
@@ -290,6 +296,22 @@ public final class DozerIcons {
             theStatusIcon.hide()
         case .toggle:
             theStatusIcon.toggle()
+        }
+        scheduleNativeHiding()
+    }
+
+    private var nativeHidingScheduled = false
+
+    /// Applies the icons' state on macOS 27+ once per run-loop turn, since one user action performs several actions.
+    private func scheduleNativeHiding() {
+        guard NativeHiding.isNeeded, !nativeHidingScheduled else { return }
+        nativeHidingScheduled = true
+        DispatchQueue.main.async {
+            self.nativeHidingScheduled = false
+            let hidden = self.dozerIcons.contains { $0.type == .normal && !$0.isShown }
+            // "Hide both icons" also hides Dozer's own icon while hidden; the shortcut brings it back.
+            let keepDozer = !hidden || !(Defaults[.noIconMode] && Defaults[.isShortcutSet])
+            NativeHiding.apply(hidden: hidden, keepDozer: keepDozer)
         }
     }
 
@@ -327,86 +349,25 @@ public final class DozerIcons {
         }
     }
 
-    /// Determines if the user is interacting with the menu bar based on level, owner and y-coordinate
-    ///
-    /// - Returns: Returns whether the user is interacting with the menu bar or not
+    /// Whether a menu hangs from a menu bar: an on-screen pop-up menu window whose top edge sits within
+    /// the menu bar's height of a screen's top. Menu bars are 24–37 pt, so no fixed height is assumed.
     private func isUserInteractingWithStatusBar() -> Bool {
-        let windowListType = CGWindowListOption.optionOnScreenOnly
-        guard let windowInfoList = CGWindowListCopyWindowInfo(windowListType, kCGNullWindowID) as NSArray? as? [[String: AnyObject]] else {
+        guard let windowInfoList = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]],
+              let primaryHeight = NSScreen.screens.first?.frame.maxY else {
             return false
         }
-        var statusBarAppsWindowInfo: [Window] = []
+        // CG window coordinates are flipped: y = 0 at the top of the primary screen.
+        let screenTops = NSScreen.screens.map { primaryHeight - $0.frame.maxY }
 
-        for windowInfo in windowInfoList {
-            guard let window = Window(windowInfo),
-                // If the preferences window are close to the menu bar it won't auto hide
-                window.owner != "Dozer" else {
-                    continue
-            }
-
-            if window.isStatusIcon {
-                statusBarAppsWindowInfo.append(window)
-            }
-        }
-
-        for windowInfo in windowInfoList {
-            guard let window = Window(windowInfo) else { continue }
-            guard window.isStatusIcon == false else { continue }
-
-            for statusBarApp in statusBarAppsWindowInfo {
-                guard statusBarApp.owner == window.owner else { continue }
-                guard (statusBarApp.y + 22...statusBarApp.y + 30).contains(window.y) else { continue }
-
-                return true
-            }
-        }
-
-        return false
-    }
-
-    /// Wrapper class for CGWindowList
-    private class Window {
-        var x: Int = 0
-        var y: Int = 0
-        var width: Int = 0
-        var height: Int = 0
-
-        var level: Int
-        var owner: String
-
-        init?(_ windowInfo: [String: AnyObject]) {
-            guard let level = windowInfo[kCGWindowLayer as String] as? Int else {
-                return nil
-            }
-            guard let owner = windowInfo[kCGWindowOwnerName as String] as? String else {
-                return nil
-            }
-
-            self.level = level
-            self.owner = owner
-
-            let bounds: [String: Int] = windowInfo[kCGWindowBounds as String] as! [String: Int]
-            for item in bounds {
-                switch item.key {
-                case "X":
-                    x = item.value
-                case "Y":
-                    y = item.value
-                case "Width":
-                    width = item.value
-                case "Height":
-                    height = item.value
-                default:
-                    continue
-                }
-            }
-        }
-
-        var isStatusIcon: Bool {
-            guard level == 25 && height == 22 else {
+        return windowInfoList.contains { windowInfo in
+            guard windowInfo[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.popUpMenuWindow)),
+                  // The preferences window near the menu bar must not stop auto-hide
+                  windowInfo[kCGWindowOwnerName as String] as? String != "Dozer",
+                  let bounds = windowInfo[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else {
                 return false
             }
-            return true
+            return screenTops.contains { abs(frame.minY - $0) <= 50 }
         }
     }
 }

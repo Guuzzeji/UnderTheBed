@@ -1,0 +1,77 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+import Cocoa
+import Defaults
+
+/// Hiding on macOS 27+, where a 10_000 pt status item no longer pushes other items off-screen.
+/// macOS is asked to keep every running app visible except the ones the user picked in the Apps pane.
+/// Hiding is per app, and needs no permission: Dozer never reads where other apps' items sit.
+enum NativeHiding {
+    static let isNeeded = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+        OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
+
+    private static var assertion: AnyObject?
+    // Status items owned by macOS itself (clock, Control Center, ...) always stay visible.
+    private static let systemItems = (0..<64).map { NSNumber(value: $0) }
+    /// What the bar should look like now, kept so an app launch or a list edit can re-apply it.
+    private static var hiding = false
+    private static var keepDozer = true
+    private static var launchObserver: NSObjectProtocol?
+
+    /// Hides the apps in `Defaults[.hiddenApps]`, or shows everything when `hidden` is false.
+    /// `keepDozer: false` also hides Dozer's own icon.
+    static func apply(hidden: Bool, keepDozer: Bool) {
+        hiding = hidden
+        self.keepDozer = keepDozer
+        guard hidden else {
+            release()
+            return
+        }
+        observeLaunches()
+        var hiddenApps = Set(Defaults[.hiddenApps])
+        if !keepDozer {
+            hiddenApps.insert(AppInfo.bundleIdentifier)
+        }
+        // macOS takes an allow-list, so list every running app except the hidden ones.
+        let visible = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)).subtracting(hiddenApps)
+        DZMenuBarRestrictionActivate(systemItems, Array(visible)) { newAssertion, error in
+            if let error {
+                NSLog("NativeHiding: hiding failed: \(error)")
+                return
+            }
+            // Shown again while macOS was still answering.
+            guard hiding, let newAssertion else {
+                newAssertion.map(DZMenuBarRestrictionInvalidate)
+                return
+            }
+            // Swap after the new restriction holds, so the bar doesn't flash everything in between.
+            release()
+            assertion = newAssertion as AnyObject
+        }
+    }
+
+    /// Re-applies the current state, after the hidden-apps list changed.
+    static func reapply() {
+        apply(hidden: hiding, keepDozer: keepDozer)
+    }
+
+    private static func release() {
+        if let assertion {
+            DZMenuBarRestrictionInvalidate(assertion)
+        }
+        assertion = nil
+    }
+
+    /// An app launched while hiding is not on the allow-list yet, so macOS would hide it.
+    private static func observeLaunches() {
+        guard launchObserver == nil else { return }
+        launchObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { _ in
+            if hiding {
+                reapply()
+            }
+        }
+    }
+}

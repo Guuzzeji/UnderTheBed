@@ -6,7 +6,6 @@ import Cocoa
 import Preferences
 import MASShortcut
 import LaunchAtLogin
-import Sparkle
 import Defaults
 
 final class General: NSViewController, PreferencePane {
@@ -36,11 +35,9 @@ final class General: NSViewController, PreferencePane {
         LaunchAtLoginCheckbox.focusRingType = .none
 
         LaunchAtLoginCheckbox.isChecked = LaunchAtLogin.isEnabled
-        if SUUpdater.shared() != nil {
-            CheckForUpdatesCheckbox.isChecked = SUUpdater.shared()!.automaticallyChecksForUpdates
-        } else {
-            CheckForUpdatesCheckbox.isChecked = false
-        }
+        CheckForUpdatesCheckbox.isHidden = true
+        // macOS 27+ has no remove icon: the Apps pane replaces its always-hidden section.
+        EnableRemoveDozerIconCheckbox.isHidden = NativeHiding.isNeeded
 
         HideStatusBarIconsAtLaunchCheckbox.isChecked = Defaults[.hideAtLaunchEnabled]
         HideStatusBarIconsAfterDelayCheckbox.isChecked = Defaults[.hideAfterDelayEnabled]
@@ -63,14 +60,6 @@ final class General: NSViewController, PreferencePane {
 
     @IBAction private func launchAtLoginClicked(_ sender: NSButton) {
         LaunchAtLogin.isEnabled = (sender.state == .on)
-    }
-
-    @IBAction private func automaticallyCheckForUpdatesClicked(_ sender: NSButton) {
-        guard SUUpdater.shared() != nil else {
-            CheckForUpdatesCheckbox.isChecked = false
-            return
-        }
-        SUUpdater.shared()!.automaticallyChecksForUpdates = CheckForUpdatesCheckbox.isChecked
     }
 
     @IBAction private func hideStatusBarIconsAtLaunchClicked(_ sender: NSButton) {
