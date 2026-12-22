@@ -1,0 +1,20 @@
+# Learnings
+
+## Menu bar hiding
+- **macOS 27 ignores the length trick.** A 10,000 pt status item no longer pushes other items off screen, so `NativeHiding` uses the private MenuBarClientCore API instead (adapted from Hidden Bar, MIT).
+- **MenuBarClientCore takes an allow-list, not a block-list.** Every running app except the hidden ones must be listed, so an app launched while hiding gets hidden too. `NativeHiding` re-applies on `didLaunchApplicationNotification`.
+- **System items are allowed by number.** The clock, Control Center and other macOS items are allowed as system item IDs 0..<64.
+- **Swap restrictions, don't release first.** Hold the new assertion before invalidating the old one, or every icon flashes back for a moment.
+- **No Accessibility permission is needed to hide.** It is only needed to press a revealed app's icon from the bed menu (`AXExtrasMenuBar`).
+- **Menu bar height is not fixed.** It is 24 to 37 pt depending on the display and notch. Detect an open menu by its pop-up menu window level, not by a height.
+- **Icon x-position is 0 when the status item has no window.** Don't use x-position as an identity.
+
+## AppKit / SwiftUI
+- **Agent apps (`LSUIElement`) get no SwiftUI `Settings` scene.** Host the settings view in an `NSWindow` via `NSHostingController`.
+- **`Slider(step:)` draws a tick mark per step.** Round the value in the binding instead.
+- **`LabeledContent` wraps `MASShortcutView`.** The AppKit recorder has no ideal width; use an `HStack` with a fixed frame.
+
+## Build
+- **MASShortcut tag 2.4.0 has no `Package.swift`.** It is pinned to a master revision in `project.yml`.
+- **Ad-hoc signing turns off the hardened runtime** at build time, even with `ENABLE_HARDENED_RUNTIME` set. Fine for local builds; notarized releases need a Developer ID.
+- **xcodebuild prints DVTCoreDevice and CoreSimulator errors** when Xcode and its simulator runtime are out of sync. They do not affect macOS builds.
