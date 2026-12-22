@@ -5,7 +5,7 @@
 import Cocoa
 import Defaults
 
-/// macOS 27+: the UnderTheBed icon's menu. It lists the hidden apps; picking one shows only that app's
+/// The bed icon's menu. It lists the hidden apps; picking one shows only that app's
 /// icon and opens its menu, so the bar never fills up with every hidden icon at once.
 final class AppMenu: NSObject, NSMenuDelegate {
     private static let shared = AppMenu()

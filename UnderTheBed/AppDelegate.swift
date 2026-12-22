@@ -4,32 +4,19 @@
 
 import Cocoa
 import MASShortcut
-import Defaults
-
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
-        MASShortcutBinder.shared()?.bindShortcut(withDefaultsKey: UserDefaultKeys.Shortcuts.ToggleMenuItems) { () in
+        MASShortcutBinder.shared()?.bindShortcut(withDefaultsKey: UserDefaultKeys.Shortcuts.ToggleMenuItems) {
             BedIcons.shared.toggle()
         }
-
-        // Initalize UnderTheBed Icons
-        _ = BedIcons.shared
-        
-        // macOS 27+ reaches hidden apps through the UnderTheBed menu, so start hidden.
-        // Elsewhere, hide menu bar icons at launch if enabled.
-        if NativeHiding.isNeeded {
-            BedIcons.shared.hide()
-        } else {
-            BedIcons.shared.hideAtLaunch()
-        }
-
-        BedIcons.toggleDockIcon(showIcon: false)
+        // Hidden apps are reached through the bed menu, so start hidden.
+        BedIcons.shared.hide()
     }
 
-    // Show all UnderTheBed icons when opening UnderTheBed from Finder etc.
+    // Show all icons when UnderTheBed is opened again from Finder etc.
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        BedIcons.shared.showAll()
+        BedIcons.shared.show()
         return true
     }
 }

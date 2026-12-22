@@ -6,16 +6,13 @@ import Cocoa
 import Defaults
 
 extension Defaults.Keys {
-    static let hideAtLaunchEnabled: Defaults.Key<Bool> = Key<Bool>("hideAtLaunchEnabled", default: false)
     static let hideAfterDelayEnabled: Defaults.Key<Bool> = Key<Bool>("hideAfterDelayEnabled", default: false)
     static let hideAfterDelay: Defaults.Key<TimeInterval> = Key<TimeInterval>("hideAfterDelay", default: 10)
     static let noIconMode: Defaults.Key<Bool> = Key<Bool>("noIconMode", default: false)
-    static let removeBedIconEnabled: Defaults.Key<Bool> = Key<Bool>("removeStatusIconEnabled", default: false)
-    static let showIconAndMenuEnabled: Defaults.Key<Bool> = Key<Bool>("showIconAndMenuEnabled", default: false)
-    static let iconSize: Defaults.Key<Int> = Key<Int>("fontSize", default: 10)
+    static let iconSize: Defaults.Key<Int> = Key<Int>("iconSize", default: 10)
     static let buttonPadding: Defaults.Key<CGFloat> = Key<CGFloat>("buttonPadding", default: 25)
     static let isShortcutSet: Defaults.Key<Bool> = Key<Bool>("isShortcutSet", default: false)
-    /// Bundle identifiers hidden by the UnderTheBed icon on macOS 27+.
+    /// Bundle identifiers hidden by the bed icon.
     static let hiddenApps: Defaults.Key<[String]> = Key<[String]>("hiddenApps", default: [])
 }
 
@@ -35,19 +32,3 @@ struct AppInfo {
     }
 }
 
-enum StatusIconAction {
-    case show
-    case hide
-    case toggle
-}
-
-enum StatusIconType {
-    case normal
-    case remove
-}
-
-enum BedIcon {
-    case remove
-    case normalLeft
-    case normalRight
-}

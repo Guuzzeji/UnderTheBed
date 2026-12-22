@@ -17,7 +17,7 @@ targets:
   UnderTheBed:
     type: application
     platform: macOS
-    deploymentTarget: "26.0"
+    deploymentTarget: "27.0"
     configFiles:
       Debug: Configs/Signing.xcconfig
       Release: Configs/Signing.xcconfig
@@ -25,8 +25,7 @@ targets:
       - UnderTheBed
     settings:
       base:
-        # Kept from Dozer so existing settings, hidden apps and the shortcut carry over.
-        PRODUCT_BUNDLE_IDENTIFIER: "com.mortennn.Dozer"
+        PRODUCT_BUNDLE_IDENTIFIER: com.guuzzeji.UnderTheBed
         SWIFT_VERSION: 5
         SWIFT_STRICT_CONCURRENCY: minimal
         SWIFT_OBJC_BRIDGING_HEADER: UnderTheBed/Other/bridging-header.h

@@ -5,13 +5,10 @@
 import Cocoa
 import Defaults
 
-/// Hiding on macOS 27+, where a 10_000 pt status item no longer pushes other items off-screen.
-/// macOS is asked to keep every running app visible except the ones the user picked in the Apps pane.
+/// Hides menu bar icons. On macOS 27 a 10_000 pt status item no longer pushes other items off-screen,
+/// so macOS is asked to keep every running app visible except the ones the user picked in the Apps pane.
 /// Hiding is per app, and needs no permission: UnderTheBed never reads where other apps' items sit.
 enum NativeHiding {
-    static let isNeeded = ProcessInfo.processInfo.isOperatingSystemAtLeast(
-        OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
-
     private static var assertion: AnyObject?
     // Status items owned by macOS itself (clock, Control Center, ...) always stay visible.
     private static let systemItems = (0..<64).map { NSNumber(value: $0) }

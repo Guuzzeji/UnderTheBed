@@ -41,11 +41,6 @@ enum SettingsPane: CaseIterable, Identifiable {
         case .about: "info"
         }
     }
-
-    /// The Hidden Apps pane only exists where macOS hides by app (macOS 27+).
-    static var visible: [Self] {
-        allCases.filter { $0 != .apps || NativeHiding.isNeeded }
-    }
 }
 
 /// The one settings window. An agent app has no SwiftUI `Settings` scene, so AppKit hosts the view.
@@ -109,7 +104,7 @@ struct SettingsView: View {
                 .selectionDisabled()
 
                 Section {
-                    ForEach(SettingsPane.visible) { pane in
+                    ForEach(SettingsPane.allCases) { pane in
                         Label {
                             Text(pane.title)
                         } icon: {
@@ -162,45 +157,28 @@ private struct PaneHeader: View {
     }
 }
 
-// Controls write Defaults through `@Default`; `.onChange` hands the value to the `BedIcons`
-// setter that owned the side effect before (timers, icon size, extra icons).
+// Controls write Defaults through `@Default`; `BedIcons` observes the keys and applies the side effects.
 
 private struct GeneralPane: View {
-    @Default(.hideAtLaunchEnabled) private var hideAtLaunch
     @Default(.hideAfterDelayEnabled) private var hideAfterDelay
     @Default(.hideAfterDelay) private var delay
-    @Default(.showIconAndMenuEnabled) private var showIconAndMenu
 
     var body: some View {
         Form {
             PaneHeader(pane: .general)
             Section("Startup") {
                 LaunchAtLogin.Toggle("Open at login")
-                // macOS 27+ always starts hidden.
-                if !NativeHiding.isNeeded {
-                    Toggle("Hide menu bar icons at launch", isOn: $hideAtLaunch)
-                        .onChange(of: hideAtLaunch) { BedIcons.shared.hideStatusBarIconsAtLaunch = $1 }
-                }
             }
             Section {
                 Toggle("Hide icons automatically", isOn: $hideAfterDelay)
-                    .onChange(of: hideAfterDelay) { BedIcons.shared.hideStatusBarIconsAfterDelay = $1 }
                 Picker("Hide after", selection: $delay) {
                     ForEach([3, 5, 10, 15, 20, 30], id: \.self) { Text("\($0) seconds").tag(TimeInterval($0)) }
                 }
                 .disabled(!hideAfterDelay)
-                .onChange(of: delay) { BedIcons.shared.resetTimer() }
             } header: {
                 Text("Automatic hiding")
             } footer: {
                 Text("The timer restarts whenever you use the menu bar.")
-            }
-            Section("Display") {
-                Toggle(isOn: $showIconAndMenu) {
-                    Text("Use the full menu bar width")
-                    Text("Shown icons get the space of the app menu, and UnderTheBed appears in the Dock until they hide.")
-                }
-                .onChange(of: showIconAndMenu) { BedIcons.shared.enableIconAndMenu = $1 }
             }
         }
     }
@@ -210,7 +188,6 @@ private struct MenuBarPane: View {
     @Default(.iconSize) private var iconSize
     @Default(.buttonPadding) private var width
     @Default(.noIconMode) private var hideBoth
-    @Default(.removeBedIconEnabled) private var removeIcon
     @Default(.isShortcutSet) private var isShortcutSet
 
     var body: some View {
@@ -221,11 +198,9 @@ private struct MenuBarPane: View {
                 LabeledContent("Size") {
                     SliderWithValue(value: Binding { Double(iconSize) } set: { iconSize = Int($0) }, range: 8...20, step: 1)
                 }
-                .onChange(of: iconSize) { BedIcons.shared.iconFontSize = $1 }
                 LabeledContent("Width") {
                     SliderWithValue(value: Binding { Double(width) } set: { width = CGFloat($0) }, range: 10...40, step: 5)
                 }
-                .onChange(of: width) { BedIcons.shared.buttonPadding = $1 }
             }
             Section("Behavior") {
                 Toggle(isOn: $hideBoth) {
@@ -233,15 +208,6 @@ private struct MenuBarPane: View {
                     Text(isShortcutSet ? "Bring icons back with your shortcut." : "Needs a shortcut, so you can bring icons back.")
                 }
                 .disabled(!isShortcutSet)
-                .onChange(of: hideBoth) { BedIcons.shared.hideBothBedIcons = $1 }
-                // macOS 27+ has no remove icon: the Hidden Apps pane replaces its always-hidden section.
-                if !NativeHiding.isNeeded {
-                    Toggle(isOn: $removeIcon) {
-                        Text("Add a second hiding section")
-                        Text("Option-click a bed icon to show or hide icons you rarely use.")
-                    }
-                    .onChange(of: removeIcon) { BedIcons.shared.enableRemoveBedIcon = $1 }
-                }
             }
         }
     }
@@ -468,7 +434,7 @@ private struct AboutPane: View {
                 .font(.callout)
                 .multilineTextAlignment(.center)
                 .padding(.top, 16)
-            Text("A fork of Dozer by Mortennn")
+            Text("Originally based on Dozer by Mortennn")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(.top, 4)

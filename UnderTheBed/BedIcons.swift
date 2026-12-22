@@ -5,343 +5,81 @@
 import Cocoa
 import Defaults
 
-public final class BedIcons {
-    static var shared = BedIcons()
-    private var bedIcons: [HelperstatusIcon] = []
-    private var timerToCheckUserInteraction = Timer()
-    private var timerToHideBedIcons = Timer()
-    private var previousApp = NSRunningApplication()
+/// The bed status item, and whether menu bar icons are shown. `NativeHiding` does the hiding.
+final class BedIcons {
+    static let shared = BedIcons()
+    private let statusItem = NSStatusBar.system.statusItem(withLength: Defaults[.buttonPadding])
+    private var hideTimer: Timer?
+    private var interactionTimer: Timer?
 
     private init() {
-        bedIcons.append(NormalStatusIcon())
+        setIcon()
+        AppMenu.attach(to: statusItem)
 
-        // macOS 27+ hides by app, so the left icon alone marks what to hide; the right icon has no job.
-        if !NativeHiding.isNeeded && (!hideBothBedIcons || !Defaults[.isShortcutSet]) {
-            bedIcons.append(NormalStatusIcon())
+        // Settings write Defaults directly; the side effects live here.
+        Defaults.observe(keys: .iconSize, .buttonPadding, options: []) { [unowned self] in
+            setIcon()
         }
-
-        if enableRemoveBedIcon && !NativeHiding.isNeeded {
-            bedIcons.append(RemoveStatusIcon())
+        .tieToLifetime(of: self)
+        Defaults.observe(keys: .hideAfterDelayEnabled, .hideAfterDelay, options: []) { [unowned self] in
+            resetTimer()
         }
-
-        if hideStatusBarIconsAfterDelay {
-            startTimer()
-        }
-
-        Defaults.observe(.isShortcutSet) { change in
-            self.triggerHideBothBedIcons()
+        .tieToLifetime(of: self)
+        // "Hide the bed icon too" needs a shortcut to bring icons back, so show everything when either changes.
+        Defaults.observe(keys: .noIconMode, .isShortcutSet, options: []) { [unowned self] in
+            show()
         }
         .tieToLifetime(of: self)
     }
 
-    private func startUserInteractionTimer() {
-        guard Defaults[.hideAfterDelayEnabled] else {
-            stopUserInteractionTimer()
-            return
-        }
-        timerToCheckUserInteraction = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
-            if self.isUserInteractingWithStatusBar() {
-                self.resetTimer()
-            }
-        }
+    func hide() {
+        hideTimer?.invalidate()
+        interactionTimer?.invalidate()
+        NativeHiding.apply(hidden: true, keepSelf: !(Defaults[.noIconMode] && Defaults[.isShortcutSet]))
     }
 
-    private func stopUserInteractionTimer() {
-        timerToCheckUserInteraction.invalidate()
-    }
-
-    // MARK: Observe changes to settings
-    public var hideStatusBarIconsAtLaunch: Bool = Defaults[.hideAtLaunchEnabled] {
-        didSet {
-            Defaults[.hideAtLaunchEnabled] = self.hideStatusBarIconsAtLaunch
-        }
-    }
-
-    public var hideStatusBarIconsAfterDelay: Bool = Defaults[.hideAfterDelayEnabled] {
-        didSet {
-            Defaults[.hideAfterDelayEnabled] = self.hideStatusBarIconsAfterDelay
-            if hideStatusBarIconsAfterDelay {
-                startTimer()
-            } else {
-                stopTimer()
-            }
-        }
-    }
-
-    public var hideBothBedIcons: Bool = Defaults[.noIconMode] {
-        didSet {
-            Defaults[.noIconMode] = self.hideBothBedIcons
-            triggerHideBothBedIcons()
-        }
-    }
-
-    public func triggerHideBothBedIcons() {
-        guard !NativeHiding.isNeeded else {
-            show()
-            return
-        }
-        let normalStatusIconsCount = bedIcons.filter { $0.type == .normal}.count
-        if hideBothBedIcons && Defaults[.isShortcutSet] {
-            if normalStatusIconsCount == 2 {
-                let rightBedIcon = get(bedIcon: .normalRight)
-                bedIcons.removeAll { $0 === rightBedIcon }
-            }
-        } else if !hideBothBedIcons && Defaults[.isShortcutSet] || !Defaults[.isShortcutSet] {
-            if normalStatusIconsCount == 1 {
-                show()
-                bedIcons.append(NormalStatusIcon())
-            }
-        }
-        show()
-    }
-
-    public var enableRemoveBedIcon: Bool = Defaults[.removeBedIconEnabled] {
-        didSet {
-            Defaults[.removeBedIconEnabled] = self.enableRemoveBedIcon
-            if enableRemoveBedIcon && !NativeHiding.isNeeded {
-                bedIcons.append(RemoveStatusIcon())
-            } else {
-                bedIcons.removeAll { $0.type == .remove }
-            }
-            showAll()
-        }
-    }
-
-    public var enableIconAndMenu: Bool = Defaults[.showIconAndMenuEnabled] {
-        didSet {
-            Defaults[.showIconAndMenuEnabled] = self.enableIconAndMenu
-            if self.enableIconAndMenu == false {
-                BedIcons.toggleDockIcon(showIcon: false)
-                SettingsWindow.show(.general)
-            }
-        }
-    }
-
-    public var iconFontSize: Int = Defaults[.iconSize] {
-        didSet {
-            Defaults[.iconSize] = self.iconFontSize
-            for icon in bedIcons {
-                icon.setSize()
-            }
-        }
-    }
-
-    public var buttonPadding: CGFloat = Defaults[.buttonPadding] {
-        didSet {
-            Defaults[.buttonPadding] = self.buttonPadding
-            for icon in bedIcons {
-                icon.setSize()
-            }
-        }
-    }
-
-    // MARK: Public methods
-    public func hide() {
-        perform(action: .hide, statusIcon: .remove)
-        perform(action: .hide, statusIcon: .normalLeft)
-        if Defaults[.noIconMode] && Defaults[.isShortcutSet] {
-            perform(action: .hide, statusIcon: .normalRight)
-        }
-        didHideStatusBarIcons()
-        hideIconAndMenu()
-    }
-
-    public func hideAtLaunch() {
-        if hideStatusBarIconsAtLaunch {
-            Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { _ in
-                self.hide()
-            }
-        }
-    }
-
-    public func show() {
+    func show() {
         resetTimer()
-        perform(action: .hide, statusIcon: .remove)
-        perform(action: .show, statusIcon: .normalLeft)
-        if Defaults[.noIconMode] {
-            perform(action: .show, statusIcon: .normalRight)
+        interactionTimer?.invalidate()
+        if Defaults[.hideAfterDelayEnabled] {
+            interactionTimer = .scheduledTimer(withTimeInterval: 0.5, repeats: true) { [unowned self] _ in
+                if isUserInteractingWithStatusBar() {
+                    resetTimer()
+                }
+            }
         }
-        didShowStatusBarIcons()
-        showIconAndMenu()
+        NativeHiding.apply(hidden: false, keepSelf: true)
     }
 
-    public func toggle() {
-        if get(bedIcon: .normalLeft).isShown {
+    func toggle() {
+        if NativeHiding.isHiding {
+            show()
+        } else {
             hide()
-        } else {
-            show()
         }
     }
 
-    public func toggleRemove() {
-        if get(bedIcon: .remove).isShown {
-            perform(action: .hide, statusIcon: .remove)
-        } else {
-            perform(action: .show, statusIcon: .remove)
-        }
-    }
-
-    public func showIconAndMenu() {
-        if NSWorkspace.shared.frontmostApplication?.bundleIdentifier != AppInfo.bundleIdentifier {
-            previousApp = NSWorkspace.shared.frontmostApplication!
-        }
-        if Defaults[.showIconAndMenuEnabled] {
-            BedIcons.toggleDockIcon(showIcon: true)
-            NSApp.activate(ignoringOtherApps: true)
-        }
-    }
-
-    public func hideIconAndMenu() {
-        if Defaults[.showIconAndMenuEnabled] {
-            BedIcons.toggleDockIcon(showIcon: false)
-            if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == AppInfo.bundleIdentifier {
-                previousApp.activate()
-            }
-        }
-    }
-
-    /// Force show all UnderTheBed icons
-    public func showAll() {
-        perform(action: .show, statusIcon: .remove)
-        perform(action: .show, statusIcon: .normalLeft)
-        perform(action: .show, statusIcon: .normalRight)
-        didShowStatusBarIcons()
-    }
-
-    public func handleOptionClick() {
-        showIconAndMenu()
-        if get(bedIcon: .normalLeft).isShown {
-            BedIcons.shared.perform(
-                action: .toggle,
-                statusIcon: .remove
-            )
-        } else {
-            BedIcons.shared.perform(
-                action: .show,
-                statusIcon: .normalLeft
-            )
-            BedIcons.shared.perform(
-                action: .show,
-                statusIcon: .remove
-            )
-        }
-        stopUserInteractionTimer()
-        startUserInteractionTimer()
-        resetTimer()
-    }
-
-    // MARK: Show/hide lifecycle
-    private func didShowStatusBarIcons() {
-        startUserInteractionTimer()
-    }
-
-    private func didHideStatusBarIcons() {
-        stopTimer()
-        stopUserInteractionTimer()
-    }
-
-    private func willHideStatusBarIcons() {
-        guard Defaults[.hideAfterDelayEnabled] else {
-            return
-        }
-
-        // don't hide on user interaction with menu bar
-        guard !isUserInteractingWithStatusBar() else {
-            resetTimer()
-            return
-        }
-
-        BedIcons.shared.hide()
-    }
-
-    // MARK: timerToHideBedIcons methods
-    private func startTimer() {
-        guard Defaults[.hideAfterDelayEnabled] else {
-            stopTimer()
-            return
-        }
-        timerToHideBedIcons = Timer.scheduledTimer(withTimeInterval: Defaults[.hideAfterDelay], repeats: false) { (_: Timer) -> Void in
-            self.willHideStatusBarIcons()
-        }
-    }
-
-    private func stopTimer() {
-        timerToHideBedIcons.invalidate()
-    }
-
+    /// Restarts the auto-hide countdown, or stops it when auto-hide is off.
     func resetTimer() {
-        self.stopTimer()
-        self.startTimer()
-    }
-
-    // MARK: Private methods
-    /// Will fail silently if statusIcon does not exist
-    private func perform(action: StatusIconAction, statusIcon: BedIcon) {
-        if statusIcon == .remove {
-            // macOS 27+ never creates the remove icon: the Apps list replaces its always-hidden section.
-            guard Defaults[.removeBedIconEnabled] && !NativeHiding.isNeeded else {
-                return
+        hideTimer?.invalidate()
+        guard Defaults[.hideAfterDelayEnabled] else { return }
+        hideTimer = .scheduledTimer(withTimeInterval: Defaults[.hideAfterDelay], repeats: false) { [unowned self] _ in
+            // Don't hide while the user is in a menu bar menu.
+            if isUserInteractingWithStatusBar() {
+                resetTimer()
+            } else {
+                hide()
             }
-        }
-        let theStatusIcon: HelperstatusIcon = get(bedIcon: statusIcon)
-        switch action {
-        case .show:
-            theStatusIcon.show()
-        case .hide:
-            theStatusIcon.hide()
-        case .toggle:
-            theStatusIcon.toggle()
-        }
-        scheduleNativeHiding()
-    }
-
-    private var nativeHidingScheduled = false
-
-    /// Applies the icons' state on macOS 27+ once per run-loop turn, since one user action performs several actions.
-    private func scheduleNativeHiding() {
-        guard NativeHiding.isNeeded, !nativeHidingScheduled else { return }
-        nativeHidingScheduled = true
-        DispatchQueue.main.async {
-            self.nativeHidingScheduled = false
-            let hidden = self.bedIcons.contains { $0.type == .normal && !$0.isShown }
-            // "Hide both icons" also hides UnderTheBed's own icon while hidden; the shortcut brings it back.
-            let keepSelf = !hidden || !(Defaults[.noIconMode] && Defaults[.isShortcutSet])
-            NativeHiding.apply(hidden: hidden, keepSelf: keepSelf)
         }
     }
 
-    /// Will crash if trying to get ´BedIcon´ which does not exist in the menu bar
-    private func get(bedIcon: BedIcon) -> HelperstatusIcon {
-        var normalStatusIconsXPosition: [CGFloat] = []
-        for statusIcon in bedIcons where statusIcon.type == .normal {
-            normalStatusIconsXPosition.append(statusIcon.xPositionOnScreen)
-        }
-        switch bedIcon {
-        case .remove:
-            guard let removeStatusIcon = bedIcons.first(where: { $0.type == .remove }) else {
-                fatalError("Failed getting remove status icon")
-            }
-            return removeStatusIcon
-        case .normalLeft:
-            guard let leftStatusIcon = bedIcons.first(where: { $0.xPositionOnScreen == normalStatusIconsXPosition.min() }) else {
-                fatalError("Failed getting status icon on the left")
-            }
-            return leftStatusIcon
-        case .normalRight:
-            guard let rightStatusIcon = bedIcons.first(where: { $0.xPositionOnScreen == normalStatusIconsXPosition.max() }) else {
-                fatalError("Failed getting status icon on the right")
-            }
-            return rightStatusIcon
-        }
-    }
-
-    /// hide and show dock icon and thus its menu bar: to free up space to show more menu bar icons
-    public class func toggleDockIcon(showIcon state: Bool) {
-        if state {
-            NSApp.setActivationPolicy(NSApplication.ActivationPolicy.regular)
-        } else {
-            NSApp.setActivationPolicy(NSApplication.ActivationPolicy.accessory)
-        }
+    private func setIcon() {
+        statusItem.length = Defaults[.buttonPadding]
+        // Rendered at the point size; resizing the image would squash the wide bed.
+        let image = NSImage(systemSymbolName: "bed.double.fill", accessibilityDescription: "UnderTheBed")?
+            .withSymbolConfiguration(.init(pointSize: CGFloat(Defaults[.iconSize]), weight: .regular))
+        image?.isTemplate = true
+        statusItem.button?.image = image
     }
 
     /// Whether a menu hangs from a menu bar: an on-screen pop-up menu window whose top edge sits within
