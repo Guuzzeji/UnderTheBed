@@ -9,6 +9,10 @@ class NormalStatusIcon: HelperstatusIcon {
     override init() {
         super.init()
         type = .normal
+        // macOS 27+: the dot lists the hidden apps instead of showing them all.
+        if NativeHiding.isNeeded {
+            AppMenu.attach(to: statusIcon)
+        }
     }
 
     override func statusIconClicked(_: AnyObject?) {

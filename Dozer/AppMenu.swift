@@ -1,0 +1,122 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+import Cocoa
+import Defaults
+
+/// macOS 27+: the Dozer icon's menu. It lists the hidden apps; picking one shows only that app's
+/// icon and opens its menu, so the bar never fills up with every hidden icon at once.
+final class AppMenu: NSObject, NSMenuDelegate {
+    private static let shared = AppMenu()
+    private static var watcher: Timer?
+    private static var askedForAccessibility = false
+
+    /// Gives the status item a menu, so macOS opens and places it like any native menu bar menu.
+    static func attach(to statusItem: NSStatusItem) {
+        let menu = NSMenu()
+        menu.delegate = shared
+        statusItem.menu = menu
+    }
+
+    /// Rebuilt on every open, since running and hidden apps change.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let hidden = Defaults[.hiddenApps]
+        for bundle in hidden {
+            guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first else { continue }
+            let item = menu.addItem(withTitle: app.localizedName ?? bundle, action: #selector(openApp(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = bundle
+            let icon = app.icon?.copy() as? NSImage
+            icon?.size = NSSize(width: 16, height: 16)
+            item.image = icon
+        }
+        if menu.items.isEmpty {
+            menu.addItem(withTitle: "No Hidden Apps Running", action: nil, keyEquivalent: "").isEnabled = false
+        }
+        menu.addItem(.separator())
+
+        let add = NSMenu()
+        for (bundle, name) in Apps.candidates(hidden: Set(hidden)) where !hidden.contains(bundle) {
+            let item = add.addItem(withTitle: name, action: #selector(addApp(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = bundle
+        }
+        menu.addItem(withTitle: "Add App", action: nil, keyEquivalent: "").submenu = add
+
+        menu.addItem(withTitle: NativeHiding.isHiding ? "Show All Icons" : "Hide Icons",
+                     action: #selector(toggleAll), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
+    }
+
+    @objc private func openApp(_ sender: NSMenuItem) {
+        guard let bundle = sender.representedObject as? String else { return }
+        guard NativeHiding.isHiding else {
+            Self.press(bundle)
+            return
+        }
+        NativeHiding.revealed = bundle
+        NativeHiding.reapply {
+            // ponytail: fixed 0.2 s for the icon to lay out; poll for the AX item if it flakes.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                Self.press(bundle)
+                Self.hideWhenDone()
+            }
+        }
+    }
+
+    @objc private func addApp(_ sender: NSMenuItem) {
+        guard let bundle = sender.representedObject as? String else { return }
+        Defaults[.hiddenApps] = Set(Defaults[.hiddenApps]).union([bundle]).sorted()
+        NativeHiding.reapply()
+    }
+
+    @objc private func toggleAll() {
+        DozerIcons.shared.toggle()
+    }
+
+    @objc private func openSettings() {
+        appDelegate.preferencesWindowController.show(preferencePane: .apps)
+    }
+
+    /// Opens the app's menu bar menu by pressing its icon. Needs Accessibility; without it, the icon
+    /// is only shown and the user clicks it.
+    // ponytail: presses the app's first menu bar item; apps with several items get the first.
+    private static func press(_ bundle: String) {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): !askedForAccessibility] as CFDictionary
+        askedForAccessibility = true
+        guard AXIsProcessTrustedWithOptions(options),
+              let pid = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first?.processIdentifier else {
+            return
+        }
+        var bar: CFTypeRef?
+        var items: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), "AXExtrasMenuBar" as CFString, &bar) == .success,
+              let bar, CFGetTypeID(bar) == AXUIElementGetTypeID(),
+              AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &items) == .success,
+              let item = (items as? [AXUIElement])?.first else {
+            return
+        }
+        AXUIElementPerformAction(item, kAXPressAction as CFString)
+    }
+
+    /// Hides the revealed app again once its menu closes, or after 10 s if no menu opened.
+    // ponytail: popovers are not pop-up menu windows, so a popover app hides after 10 s even if still open.
+    private static func hideWhenDone() {
+        watcher?.invalidate()
+        var sawMenu = false
+        var ticks = 0
+        watcher = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
+            ticks += 1
+            if DozerIcons.shared.isUserInteractingWithStatusBar() {
+                sawMenu = true
+                return
+            }
+            guard sawMenu || ticks >= 20 else { return }
+            timer.invalidate()
+            NativeHiding.revealed = nil
+            NativeHiding.reapply()
+        }
+    }
+}

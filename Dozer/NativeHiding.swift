@@ -19,14 +19,18 @@ enum NativeHiding {
     private static var hiding = false
     private static var keepDozer = true
     private static var launchObserver: NSObjectProtocol?
+    /// A hidden app shown for now, picked from the Dozer menu.
+    static var revealed: String?
+    static var isHiding: Bool { hiding }
 
     /// Hides the apps in `Defaults[.hiddenApps]`, or shows everything when `hidden` is false.
-    /// `keepDozer: false` also hides Dozer's own icon.
-    static func apply(hidden: Bool, keepDozer: Bool) {
+    /// `keepDozer: false` also hides Dozer's own icon. `completion` runs once macOS has answered.
+    static func apply(hidden: Bool, keepDozer: Bool, completion: (() -> Void)? = nil) {
         hiding = hidden
         self.keepDozer = keepDozer
         guard hidden else {
             release()
+            completion?()
             return
         }
         observeLaunches()
@@ -34,9 +38,13 @@ enum NativeHiding {
         if !keepDozer {
             hiddenApps.insert(AppInfo.bundleIdentifier)
         }
+        if let revealed {
+            hiddenApps.remove(revealed)
+        }
         // macOS takes an allow-list, so list every running app except the hidden ones.
         let visible = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)).subtracting(hiddenApps)
         DZMenuBarRestrictionActivate(systemItems, Array(visible)) { newAssertion, error in
+            defer { completion?() }
             if let error {
                 NSLog("NativeHiding: hiding failed: \(error)")
                 return
@@ -53,8 +61,8 @@ enum NativeHiding {
     }
 
     /// Re-applies the current state, after the hidden-apps list changed.
-    static func reapply() {
-        apply(hidden: hiding, keepDozer: keepDozer)
+    static func reapply(completion: (() -> Void)? = nil) {
+        apply(hidden: hiding, keepDozer: keepDozer, completion: completion)
     }
 
     private static func release() {

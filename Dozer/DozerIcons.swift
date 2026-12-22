@@ -351,7 +351,7 @@ public final class DozerIcons {
 
     /// Whether a menu hangs from a menu bar: an on-screen pop-up menu window whose top edge sits within
     /// the menu bar's height of a screen's top. Menu bars are 24–37 pt, so no fixed height is assumed.
-    private func isUserInteractingWithStatusBar() -> Bool {
+    func isUserInteractingWithStatusBar() -> Bool {
         guard let windowInfoList = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]],
               let primaryHeight = NSScreen.screens.first?.frame.maxY else {
             return false

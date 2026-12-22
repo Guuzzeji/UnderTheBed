@@ -38,6 +38,8 @@ final class General: NSViewController, PreferencePane {
         CheckForUpdatesCheckbox.isHidden = true
         // macOS 27+ has no remove icon: the Apps pane replaces its always-hidden section.
         EnableRemoveDozerIconCheckbox.isHidden = NativeHiding.isNeeded
+        // macOS 27+ always starts hidden.
+        HideStatusBarIconsAtLaunchCheckbox.isHidden = NativeHiding.isNeeded
 
         HideStatusBarIconsAtLaunchCheckbox.isChecked = Defaults[.hideAtLaunchEnabled]
         HideStatusBarIconsAfterDelayCheckbox.isChecked = Defaults[.hideAfterDelayEnabled]

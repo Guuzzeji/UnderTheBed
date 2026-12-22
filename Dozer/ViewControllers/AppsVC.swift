@@ -16,7 +16,7 @@ final class Apps: NSViewController, PreferencePane {
 
     override func loadView() {
         let note = NSTextField(wrappingLabelWithString:
-            "Clicking the Dozer icon hides the menu bar icons of the checked apps. Apps without a menu bar icon are listed too; checking them does nothing.")
+            "Checked apps are hidden from the menu bar and listed in the Dozer menu. Pick one there to open its menu. Apps without a menu bar icon are listed too; checking them does nothing.")
         list.orientation = .vertical
         list.alignment = .leading
         list.edgeInsets = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
@@ -45,7 +45,7 @@ final class Apps: NSViewController, PreferencePane {
         super.viewWillAppear()
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let hidden = Set(Defaults[.hiddenApps])
-        for (bundle, name) in candidates(hidden: hidden) {
+        for (bundle, name) in Self.candidates(hidden: hidden) {
             let checkbox = NSButton(checkboxWithTitle: name, target: self, action: #selector(toggled(_:)))
             checkbox.identifier = NSUserInterfaceItemIdentifier(bundle)
             checkbox.isChecked = hidden.contains(bundle)
@@ -54,7 +54,7 @@ final class Apps: NSViewController, PreferencePane {
     }
 
     /// Running apps that can own a menu bar icon, plus hidden apps that are not running now.
-    private func candidates(hidden: Set<String>) -> [(bundle: String, name: String)] {
+    static func candidates(hidden: Set<String>) -> [(bundle: String, name: String)] {
         var names: [String: String] = [:]
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy != .prohibited {
             guard let bundle = app.bundleIdentifier, bundle != AppInfo.bundleIdentifier else { continue }

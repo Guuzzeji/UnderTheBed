@@ -17,8 +17,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Initalize Dozer Icons
         _ = DozerIcons.shared
         
-        // If enabled hide menu bar icons at launch
-        DozerIcons.shared.hideAtLaunch()
+        // macOS 27+ reaches hidden apps through the Dozer menu, so start hidden.
+        // Elsewhere, hide menu bar icons at launch if enabled.
+        if NativeHiding.isNeeded {
+            DozerIcons.shared.hide()
+        } else {
+            DozerIcons.shared.hideAtLaunch()
+        }
 
         _ = DozerIcons.toggleDockIcon(showIcon: false)
     }
