@@ -18,11 +18,13 @@ targets:
     type: application
     platform: macOS
     deploymentTarget: "26.0"
+    configFiles:
+      Debug: Configs/Signing.xcconfig
+      Release: Configs/Signing.xcconfig
     sources:
       - UnderTheBed
     settings:
       base:
-        CODE_SIGN_IDENTITY: "-"
         # Kept from Dozer so existing settings, hidden apps and the shortcut carry over.
         PRODUCT_BUNDLE_IDENTIFIER: "com.mortennn.Dozer"
         SWIFT_VERSION: 5

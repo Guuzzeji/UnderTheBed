@@ -8,9 +8,21 @@ build: $(PROJECT)
 	$(XCODEBUILD) -configuration $(CONFIG) build
 
 # Quit any running copy and launch a fresh build.
-run: build
-	-pkill -x UnderTheBed
+run: build quit
 	open $(APP)
+
+# Release build, replaces /Applications/UnderTheBed.app and relaunches it.
+install:
+	$(MAKE) build CONFIG=Release
+	$(MAKE) quit
+	rm -rf /Applications/UnderTheBed.app
+	ditto build/Build/Products/Release/UnderTheBed.app /Applications/UnderTheBed.app
+	open /Applications/UnderTheBed.app
+
+# Quit UnderTheBed and wait until it has exited, so `open` starts a new copy.
+quit:
+	-pkill -x UnderTheBed
+	while pgrep -x UnderTheBed >/dev/null; do sleep 0.2; done
 
 # Release build, zipped to build/UnderTheBed.zip.
 release:
@@ -35,4 +47,4 @@ clean:
 $(PROJECT): project.yml
 	xcodegen
 
-.PHONY: build run release open lint setup clean
+.PHONY: build run install quit release open lint setup clean

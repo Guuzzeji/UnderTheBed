@@ -2,3 +2,9 @@ build/
 .build/
 UnderTheBed.xcodeproj/
 .DS_Store
+
+# Personal signing settings and certificates
+*.local.xcconfig
+*.p12
+*.cer
+*.provisionprofile

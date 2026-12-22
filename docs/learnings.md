@@ -17,4 +17,5 @@
 ## Build
 - **MASShortcut tag 2.4.0 has no `Package.swift`.** It is pinned to a master revision in `project.yml`.
 - **Ad-hoc signing turns off the hardened runtime** at build time, even with `ENABLE_HARDENED_RUNTIME` set. Fine for local builds; notarized releases need a Developer ID.
+- **Ad hoc builds lose the Accessibility permission on every rebuild.** Each build gets a new signature, so macOS treats it as a new app. Developer ID signing (`Configs/Signing.local.xcconfig`) keeps the permission.
 - **xcodebuild prints DVTCoreDevice and CoreSimulator errors** when Xcode and its simulator runtime are out of sync. They do not affect macOS builds.

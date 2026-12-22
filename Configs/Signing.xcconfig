@@ -1,0 +1,4 @@
+// Ad hoc signing by default. To sign with your own Developer ID, put your settings in
+// Configs/Signing.local.xcconfig (git-ignored); the connect-developer-id skill writes it.
+CODE_SIGN_IDENTITY = -
+#include? "Signing.local.xcconfig"

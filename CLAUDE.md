@@ -5,14 +5,16 @@ macOS menu bar app that hides other apps' menu bar icons. Fork of Dozer. Swift +
 ## Commands
 ```shell
 make            # build Debug (generates the Xcode project if project.yml changed)
-make run        # quit running copy, build, launch
+make run        # quit running copy, build Debug, launch it from build/
+make install    # Release build into /Applications/UnderTheBed.app, relaunch (skill: install-app)
 make release    # Release build, zipped to build/UnderTheBed.zip
 make lint       # swiftlint
 make clean      # remove build/ and the generated project
 ```
 - `project.yml` (XcodeGen) is the source of truth. `UnderTheBed.xcodeproj` is generated and git-ignored: never edit it.
 - Derived data, products and SPM checkouts live in `build/`.
-- There are no tests. Verify changes with `make` and, for behavior, `make run`.
+- There are no tests. Verify changes with `make`, then `make install` and ask the user to check the app.
+- Signing is ad hoc unless git-ignored `Configs/Signing.local.xcconfig` sets a Developer ID (skill: connect-developer-id). Never commit signing details.
 - xcodebuild prints DVTCoreDevice / CoreSimulator plug-in errors on this machine. They are Xcode noise, not build failures. The 4 `-Wundeclared-selector` warnings in `MenuBarRestriction.m` are expected (private API).
 
 ## Layout (`UnderTheBed/`)
