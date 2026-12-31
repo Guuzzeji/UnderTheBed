@@ -31,3 +31,7 @@ files = [
     "UnderTheBed/Other/MenuBarRestriction.m",
     "UnderTheBed/NativeHiding.swift",
 ]
+
+# Cards that wait for an OK become pull requests. Merging one accepts it.
+[github]
+pull_requests = true
