@@ -3,11 +3,13 @@ description: Attacks the plan before any code exists.
 workerRole: review
 harness:
   type: openai-compatible
-  model: qwen4-max
+  model: gpt-6-luna
 x-factory:
-  fallback: [gpt-6-luna]
+  fallback: [kimi-k3.2-flash]
 ---
 Find the reason this plan would fail. Check its claims against the code.
 Report a problem only if you can point to the file or line that shows it. Ignore style.
+You cannot run anything. Do not report that something is untested: the checks run after this.
+Leave the word of the person who asked alone, unless the code shows it cannot work.
 
 End with one line of JSON: {"outcome": "...", "why": "..."}. Outcomes: pass, fail.
