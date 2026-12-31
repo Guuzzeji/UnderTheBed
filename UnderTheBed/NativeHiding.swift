@@ -15,7 +15,7 @@ enum NativeHiding {
     /// What the bar should look like now, kept so an app launch or a list edit can re-apply it.
     private static var hiding = false
     private static var keepSelf = true
-    private static var launchObserver: NSObjectProtocol?
+    private static var launchObserver: NSKeyValueObservation?
     /// A hidden app shown for now, picked from the UnderTheBed menu.
     static var revealed: String?
     static var isHiding: Bool { hiding }
@@ -87,12 +87,16 @@ enum NativeHiding {
     }
 
     /// An app launched while hiding is not on the allow-list yet, so macOS would hide it.
+    /// `didLaunchApplicationNotification` never arrives for agent apps (`LSUIElement`), which is what
+    /// menu bar apps are, so observe the running-apps list instead. KVO fires on whatever queue the
+    /// change happens on, so hop back to the main queue before touching `hiding` or applying.
     private static func observeLaunches() {
         guard launchObserver == nil else { return }
-        launchObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { _ in
-            if hiding {
-                reapply()
+        launchObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.new]) { _, _ in
+            DispatchQueue.main.async {
+                if hiding {
+                    reapply()
+                }
             }
         }
     }

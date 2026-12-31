@@ -2,7 +2,7 @@
 
 ## Menu bar hiding
 - **macOS 27 ignores the length trick.** A 10,000 pt status item no longer pushes other items off screen, so `NativeHiding` uses the private MenuBarClientCore API instead (adapted from Hidden Bar, MIT).
-- **MenuBarClientCore takes an allow-list, not a block-list.** Every running app except the hidden ones must be listed, so an app launched while hiding gets hidden too. `NativeHiding` re-applies on `didLaunchApplicationNotification`.
+- **MenuBarClientCore takes an allow-list, not a block-list.** Every running app except the hidden ones must be listed, so an app launched while hiding gets hidden too. `didLaunchApplicationNotification` never arrives for agent apps (`LSUIElement`), which is what menu bar apps are, so `NativeHiding` observes `NSWorkspace.shared.runningApplications` with KVO and re-applies on the main queue (the KVO handler runs on whatever queue the change happens on).
 - **System items are allowed by number.** The clock, Control Center and other macOS items are allowed as system item IDs 0..<64.
 - **Swap restrictions, don't release first.** Hold the new assertion before invalidating the old one, or every icon flashes back for a moment.
 - **No Accessibility permission is needed to hide.** It is only needed to press a revealed app's icon from the bed menu (`AXExtrasMenuBar`).
