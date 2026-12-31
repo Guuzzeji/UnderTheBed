@@ -94,6 +94,7 @@ final class AppMenu: NSObject, NSMenuDelegate {
         var items: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), "AXExtrasMenuBar" as CFString, &bar) == .success,
               let bar, CFGetTypeID(bar) == AXUIElementGetTypeID(),
+              // swiftlint:disable:next force_cast
               AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &items) == .success,
               let item = (items as? [AXUIElement])?.first else {
             return
