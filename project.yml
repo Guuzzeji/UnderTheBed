@@ -36,8 +36,25 @@ targets:
       - package: LaunchAtLogin
       - package: Defaults
       - package: MASShortcut
+  UnderTheBedTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "27.0"
+    sources:
+      - UnderTheBedTests
+      - UnderTheBed/Constants.swift
+    settings:
+      base:
+        SWIFT_VERSION: 5
+        SWIFT_STRICT_CONCURRENCY: minimal
+    dependencies:
+      - package: Defaults
 schemes:
   UnderTheBed:
     build:
       targets:
         UnderTheBed: all
+        UnderTheBedTests: [test]
+    test:
+      targets:
+        - UnderTheBedTests
