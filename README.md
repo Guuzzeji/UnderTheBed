@@ -17,7 +17,7 @@ UnderTheBed tucks the menu bar icons you don't need under a small bed icon. Clic
 |---|---|
 | **Hide icons** | One click on the bed, or a global keyboard shortcut, hides or shows your menu bar icons. |
 | **Pick apps to hide** | Choose apps in Settings, searchable and grouped into menu bar apps, other apps and system apps. |
-| **Open one hidden app** | The bed menu lists your hidden apps. Pick one to show only its icon and open its menu. It hides again when you're done. |
+| **Open one hidden app** | The bed menu lists your hidden apps, running or not. Pick one to show only its icon and open its menu; a hidden app that is not running is dimmed, and picking it opens the app. It hides again when you're done. |
 | **Auto-hide** | Hide icons again after 3 to 30 seconds. The timer restarts while you use the menu bar. |
 | **Hide the bed too** | Keep the menu bar completely clean and bring icons back with your shortcut. |
 | **Your bed, your size** | Set the bed icon's size and width, with a live preview. |
