@@ -43,6 +43,7 @@ targets:
     sources:
       - UnderTheBedTests
       - UnderTheBed/Constants.swift
+      - UnderTheBed/CandidateFilter.swift
     settings:
       base:
         SWIFT_VERSION: 5
