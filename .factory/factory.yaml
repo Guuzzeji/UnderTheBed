@@ -1,0 +1,180 @@
+# Open Factory Spec 0.2.0. Our own settings live under x-factory, as the spec asks.
+#
+# How the next step is chosen:
+#   1. Rust keeps the lines whose "result" matches what the stage returned, and whose "uses" has a chance left.
+#   2. One line left: Rust takes it. Several left: the foreman reads each "when" and picks one.
+#   3. If the foreman gives no usable answer twice, Rust takes the first line.
+# "hold: true" means the card can go on, but waits for your OK before it merges.
+schemaVersion: "0.2.0"
+name: mini-factory
+description: Does small coding tasks overnight on one Mac.
+
+repositories: []            # factory doctor adds each project here
+
+workerDefaults:
+  runner: mac
+
+scorerDefaults:             # AI judges. They score finished cards and never change what merges
+  model: muse-ember-1.1
+  runner: mac
+  x-factory:
+    fallback: [claude-haiku-5-5]
+
+x-factory:
+  budget: 5.00              # dollars, for each run
+  reserve: 1.00             # held back for each card before it starts
+  clear: 0.9                # how sure Jev must be before the critic is skipped
+  sample: 5                 # one skipped card in this many gets the critic anyway
+  families:                 # no model checks its own family. Matched on the start of the model name
+    claude: claude-
+    gpt: gpt-
+    gemini: gemini-
+    deepseek: deepseek-
+    hunyuan: hy
+    mimo: mimo-
+    nemotron: nemotron-
+    glm: glm-
+    kimi: kimi-
+    qwen: qwen
+    iceman: iceman-
+    beam: beam-
+    muse: muse-
+
+blueprint:
+  worker: foreman
+  x-factory:
+    limits:                 # how often each kind of second chance may be used on one card
+      revision: 1
+      test_rewrite: 1
+      retry: 1
+      rescue: 1
+  start:
+    to: plan
+  stages:
+    plan:
+      worker: planner
+      inputs: The request, the project's rules and knowledge, and any objection to the last plan.
+      outputs: A finished card, several smaller cards, or one question.
+      prompt: Turn the request into a card. Split it if it is larger than medium.
+      gates:
+        question:
+          when: The request has two readings that would lead to clearly different changes.
+          prompt: Show both readings and ask which one is meant.
+          outputs: One sentence that settles it.
+          x-factory: { result: question }
+      to:
+        - { stage: plan_check, when: The card is complete., x-factory: { result: pass } }
+        - { stage: end, when: The work was split into smaller cards., x-factory: { result: split } }
+        - { stage: end, when: No usable plan. Set the card aside., x-factory: { result: fail } }
+
+    plan_check:
+      worker: machine
+      prompt: Check that the named files and commands exist and that no field is empty.
+      x-factory: { run: plan_check }
+      to:
+        - { stage: triage, when: Everything named in the plan is real., x-factory: { result: pass } }
+        - { stage: plan, when: A better plan could fix this., x-factory: { result: fail, uses: revision } }
+        - { stage: end, when: Another plan would not help. Set the card aside., x-factory: { result: fail } }
+
+    triage:
+      worker: triage
+      prompt: Answer the plan questions. Rust adds the size, protected files and proof.
+      x-factory: { run: triage }
+      to:
+        - { stage: write_test, when: The plan is clear and small and touches nothing protected., x-factory: { result: clear } }
+        - { stage: critique, when: "Anything else, including no answer.", x-factory: { result: unclear } }
+
+    critique:
+      worker: critic
+      inputs: The card and the files it names.
+      outputs: pass, or fail with the problem and where it shows in the code.
+      prompt: Look for a reason this plan would build the wrong thing or break something.
+      to:
+        - { stage: write_test, when: No real problem was found., x-factory: { result: pass } }
+        - { stage: plan, when: The problem is real., x-factory: { result: fail, uses: revision } }
+        - { stage: write_test, when: The critic is wrong and the code shows it., x-factory: { result: fail, hold: true } }
+        - { stage: end, when: Another plan would not help. Set the card aside., x-factory: { result: fail } }
+
+    write_test:
+      worker: test-writer
+      inputs: The card, without any code for the change.
+      outputs: One new test file that fails today.
+      prompt: Write a test that fails now and will pass once the goal is met.
+      x-factory: { only_if: { proof: test } }
+      to:
+        - { stage: review_test, when: The new test fails today., x-factory: { result: pass } }
+        - { stage: implement, when: The plan has no new test., x-factory: { result: skip } }
+        - { stage: write_test, when: Another try could give a test that fails today., x-factory: { result: fail, uses: test_rewrite } }
+        - { stage: end, when: No failing test could be written. Set the card aside., x-factory: { result: fail } }
+
+    review_test:
+      worker: qa
+      inputs: The test, how it fails, and the card.
+      outputs: pass, or fail with what the test misses.
+      prompt: Decide whether this test fails for the right reason and checks the goal.
+      to:
+        - { stage: implement, when: It tests the right thing., x-factory: { result: pass } }
+        - { stage: write_test, when: The test misses the goal., x-factory: { result: fail, uses: test_rewrite } }
+        - { stage: implement, when: QA is wrong and the test does check the goal., x-factory: { result: fail, hold: true } }
+        - { stage: end, when: No useful test is likely. Set the card aside., x-factory: { result: fail } }
+
+    implement:
+      worker: coder
+      inputs: The goal, the files to change and read, the check command, matching notes and the last failure.
+      outputs: The change, uncommitted, in the card's own copy of the repo.
+      prompt: Make the change. Do not edit existing tests.
+      to: checks
+
+    rescue:
+      worker: rescue
+      inputs: Everything the coder had, plus both failed attempts.
+      outputs: The change, uncommitted, in the card's own copy of the repo.
+      prompt: Find out why the earlier attempts failed, then make the change.
+      to: checks
+
+    checks:
+      worker: machine
+      prompt: Run the project's checks in the check sandbox.
+      x-factory: { run: checks }
+      to:
+        - { stage: break_it, when: Every check passed., x-factory: { result: pass } }
+        - { stage: implement, when: The coder can fix this with the error in hand., x-factory: { result: fail, uses: retry } }
+        - { stage: rescue, when: The coder is stuck or repeating itself., x-factory: { result: fail, uses: rescue } }
+        - { stage: plan, when: The plan itself is wrong. Start over with a new one., x-factory: { result: fail, uses: [revision, retry] } }
+        - { stage: end, when: More tries would not help. Set the card aside., x-factory: { result: fail } }
+
+    break_it:
+      worker: qa
+      inputs: The card, the change and the check results.
+      outputs: pass, or fail with a case that breaks and how to run it.
+      prompt: Look for a case that breaks this change. Only report what you can show.
+      to:
+        - { stage: final_check, when: No breaking case was found., x-factory: { result: pass } }
+        - { stage: implement, when: The case is real and the coder can fix it., x-factory: { result: fail, uses: retry } }
+        - { stage: rescue, when: The coder is stuck or repeating itself., x-factory: { result: fail, uses: rescue } }
+        - { stage: plan, when: The plan itself is wrong. Start over with a new one., x-factory: { result: fail, uses: [revision, retry] } }
+        - { stage: final_check, when: QA is wrong and the case is not a real problem., x-factory: { result: fail, hold: true } }
+        - { stage: end, when: More tries would not help. Set the card aside., x-factory: { result: fail } }
+
+    final_check:
+      worker: machine
+      prompt: Put this card on the latest factory branch in a clean copy and run every check.
+      x-factory: { run: final_check }
+      to:
+        - { stage: merge, when: Every check passed., x-factory: { result: pass } }
+        - { stage: implement, when: The coder can fix this with the error in hand., x-factory: { result: fail, uses: retry } }
+        - { stage: rescue, when: The coder is stuck or repeating itself., x-factory: { result: fail, uses: rescue } }
+        - { stage: plan, when: The plan itself is wrong. Start over with a new one., x-factory: { result: fail, uses: [revision, retry] } }
+        - { stage: end, when: More tries would not help. Set the card aside., x-factory: { result: fail } }
+
+    merge:
+      worker: machine
+      prompt: Merge into the factory branch. The five rules are checked here, in Rust.
+      x-factory: { run: merge }
+      gates:
+        your_ok:
+          when: The change touches a protected file, has no proof, only adds tests, outgrew its size, or the foreman overruled a reviewer.
+          prompt: Show the change, why it was held, and how to try it.
+          outputs: "'accept' merges it. 'close' drops it."
+          x-factory: { result: held }
+      to: end
