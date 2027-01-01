@@ -65,7 +65,10 @@ enum NativeHiding {
             guard let bundle = app.bundleIdentifier, bundle != AppInfo.bundleIdentifier,
                   let url = app.bundleURL, url.pathExtension == "app",
                   !url.deletingLastPathComponent().path.contains(".app/") else { continue }
-            names[bundle] = app.localizedName ?? url.deletingPathExtension().lastPathComponent
+            let name = app.localizedName ?? url.deletingPathExtension().lastPathComponent
+            guard CandidateFilter.keeps(path: url.path, name: name,
+                                        isHidden: hidden.contains(bundle)) else { continue }
+            names[bundle] = name
         }
         for bundle in hidden where names[bundle] == nil {
             names[bundle] = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)?
