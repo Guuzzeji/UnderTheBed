@@ -56,8 +56,9 @@ final class SettingsWindow {
             let hosting = NSHostingController(rootView: SettingsView())
             hosting.sceneBridgingOptions = .all
             let window = NSWindow(contentViewController: hosting)
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.toolbarStyle = .unified
+            window.title = "UnderTheBed"
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 760, height: 560))
             window.center()
@@ -89,34 +90,16 @@ struct SettingsView: View {
     @Bindable private var settings = SettingsWindow.shared
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $settings.pane) {
-                HStack(spacing: 10) {
-                    SymbolTile(symbol: "bed.double.fill", size: 32)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("UnderTheBed").font(.headline)
-                        Text("Version \(AppInfo.releaseVersionNumber ?? "?")")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.vertical, 8)
-                .selectionDisabled()
-
-                Section {
-                    ForEach(SettingsPane.allCases) { pane in
-                        Label {
-                            Text(pane.title)
-                        } icon: {
-                            SymbolTile(symbol: pane.symbol)
-                        }
-                        .tag(pane)
-                    }
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                ForEach(SettingsPane.allCases) { pane in
+                    tab(pane)
                 }
             }
-            .toolbar(removing: .sidebarToggle)
-            .navigationSplitViewColumnWidth(220)
-        } detail: {
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            Divider()
+
             let pane = settings.pane ?? .general
             Group {
                 switch pane {
@@ -128,11 +111,35 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(pane.title)
-            // Each pane opens with its own header, so the toolbar title would only repeat it.
-            .toolbar(removing: .title)
         }
         .frame(minWidth: 700, minHeight: 480)
+    }
+
+    /// One tab: the pane's tile above its title, tinted when it is the pane on screen.
+    private func tab(_ pane: SettingsPane) -> some View {
+        let isSelected = settings.pane == pane
+        return Button {
+            settings.pane = pane
+        } label: {
+            VStack(spacing: 4) {
+                SymbolTile(symbol: pane.symbol)
+                Text(pane.title)
+                    .font(.caption)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+            }
+            .frame(minWidth: 84)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.accentColor.opacity(0.18))
+                }
+            }
+            .contentShape(.rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 
