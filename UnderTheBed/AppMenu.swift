@@ -24,16 +24,25 @@ final class AppMenu: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         let hidden = Defaults[.hiddenApps]
         for bundle in hidden {
-            guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first else { continue }
-            let item = menu.addItem(withTitle: app.localizedName ?? bundle, action: #selector(openApp(_:)), keyEquivalent: "")
+            let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
+            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
+            let name = running?.localizedName ?? url?.deletingPathExtension().lastPathComponent ?? bundle
+            let item = menu.addItem(withTitle: name, action: #selector(openApp(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = bundle
-            let icon = app.icon?.copy() as? NSImage
+            // A hidden app that is not running shows dimmed, but stays enabled so picking it launches it.
+            if running == nil {
+                item.attributedTitle = NSAttributedString(
+                    string: name, attributes: [.foregroundColor: NSColor.secondaryLabelColor])
+            }
+            let icon = (running?.icon?.copy() as? NSImage)
+                ?? url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+                ?? NSImage(systemSymbolName: "app.dashed", accessibilityDescription: nil)
             icon?.size = NSSize(width: 16, height: 16)
             item.image = icon
         }
         if menu.items.isEmpty {
-            menu.addItem(withTitle: "No Hidden Apps Running", action: nil, keyEquivalent: "").isEnabled = false
+            menu.addItem(withTitle: "No Hidden Apps", action: nil, keyEquivalent: "").isEnabled = false
         }
         menu.addItem(.separator())
 
@@ -52,6 +61,13 @@ final class AppMenu: NSObject, NSMenuDelegate {
 
     @objc private func openApp(_ sender: NSMenuItem) {
         guard let bundle = sender.representedObject as? String else { return }
+        // Not running now: launch it instead of pressing an icon that is not in the bar yet.
+        if NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first == nil {
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return }
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(),
+                                               completionHandler: nil)
+            return
+        }
         guard NativeHiding.isHiding else {
             Self.press(bundle)
             return
