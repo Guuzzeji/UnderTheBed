@@ -24,7 +24,7 @@ minutes = 20
 
 [limits]
 workers = 1
-# A card that would wait for an OK merges into `factory` if every judge agrees. Never one with a protected file.
+# A card that would wait for an OK merges by itself if every judge agrees. Never one with a protected file.
 auto_merge = true
 
 [protect]
