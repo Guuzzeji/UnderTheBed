@@ -19,6 +19,12 @@ jobs:
       - name: Install xcodegen
         run: brew install xcodegen
 
+      - name: Stamp the release version into Info.plist
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: '/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${REF_NAME#v}" UnderTheBed/Other/Info.plist'
+
       - name: Build and zip the app
         run: make release
 

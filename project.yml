@@ -45,6 +45,7 @@ targets:
       - UnderTheBedTests
       - UnderTheBed/Constants.swift
       - UnderTheBed/CandidateFilter.swift
+      - UnderTheBed/ReleaseLookup.swift
     settings:
       base:
         SWIFT_VERSION: 5
