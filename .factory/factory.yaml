@@ -14,7 +14,7 @@ repositories: []            # factory doctor adds each project here
 workerDefaults:
   runner: mac
 
-scorerDefaults:             # AI judges. They score finished cards and never change what merges
+scorerDefaults:             # AI judges. They score finished cards. With auto_merge they can let one through
   model: muse-ember-1.1
   runner: mac
   x-factory:
