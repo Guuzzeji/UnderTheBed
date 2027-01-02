@@ -11,6 +11,12 @@
 
 Bean lives under the bed, and the bed is the notch at the top of your screen. He hides the menu bar icons you rarely use. Point at the top center of the screen and he comes out with those apps and shows which are running. On a screen without a notch, he brings his own. UnderTheBed was originally based on [Dozer](https://github.com/Mortennn/Dozer).
 
+## Meet Bean
+
+<p align="center"><img src="docs/images/bean.jpg" alt="Bean, a white ragdoll cat, asleep on a cardboard box under the bed with one paw hanging over the edge" width="520"></p>
+
+The real Bean, asleep on a box under the bed.
+
 ## At a glance
 
 | | |

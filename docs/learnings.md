@@ -28,3 +28,4 @@
 - **The macOS 27 menu bar is see-through.** Any crop of it shows whatever is behind it, so check every frame before publishing.
 - **Open menus drop synthetic mouse moves.** When scripting clicks with CGEvent, post the click at explicit coordinates, not at the cursor's current position.
 - **`screencapture -o -l <window number>` captures one window alone,** with no shadow and no desktop.
+- **Strip photos before committing them.** iPhone photos carry GPS, time and device. Decode to bare pixels (PPM) and encode again with `ffmpeg -map_metadata -1`, then check the JPEG has no APP segments.
