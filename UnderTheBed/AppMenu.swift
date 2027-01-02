@@ -102,20 +102,29 @@ final class AppMenu: NSObject, NSMenuDelegate {
     private static func press(_ bundle: String) {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): !askedForAccessibility] as CFDictionary
         askedForAccessibility = true
-        guard AXIsProcessTrustedWithOptions(options),
-              let pid = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first?.processIdentifier else {
-            return
+        guard AXIsProcessTrustedWithOptions(options) else { return }
+        // The icon can belong to an app inside this one's bundle (Docker).
+        let running = NSWorkspace.shared.runningApplications
+        let bundles = CandidateFilter.withNestedApps([bundle], running: running.compactMap { app in
+            app.bundleIdentifier.map { (bundle: $0, path: app.bundleURL?.path ?? "") }
+        })
+        let item = running.lazy.filter { bundles.contains($0.bundleIdentifier ?? "") }
+            .compactMap { firstMenuBarItem(of: $0.processIdentifier) }.first
+        if let item {
+            AXUIElementPerformAction(item, kAXPressAction as CFString)
         }
+    }
+
+    private static func firstMenuBarItem(of pid: pid_t) -> AXUIElement? {
         var bar: CFTypeRef?
         var items: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), "AXExtrasMenuBar" as CFString, &bar) == .success,
               let bar, CFGetTypeID(bar) == AXUIElementGetTypeID(),
               // swiftlint:disable:next force_cast
-              AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &items) == .success,
-              let item = (items as? [AXUIElement])?.first else {
-            return
+              AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &items) == .success else {
+            return nil
         }
-        AXUIElementPerformAction(item, kAXPressAction as CFString)
+        return (items as? [AXUIElement])?.first
     }
 
     /// Hides the revealed app again once its menu closes, or after 10 s if no menu opened.

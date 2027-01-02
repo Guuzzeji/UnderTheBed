@@ -19,6 +19,13 @@ enum NativeHiding {
     /// A hidden app shown for now, picked from the UnderTheBed menu.
     static var revealed: String?
     static var isHiding: Bool { hiding }
+    /// The stop button of a macOS screen recording is a Live Activity, and macOS shows none of those while
+    /// any restriction is active, whatever is on the allow-list. So nothing is hidden while the recorder is open.
+    // ponytail: the recorder also runs for screenshots, so icons show for those few seconds too. Live Activities
+    // of other apps stay hidden; macOS offers no way to see that one started.
+    private static var isRecorderOpen: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.screencaptureui").isEmpty
+    }
 
     /// Hides the apps in `Defaults[.hiddenApps]`, or shows everything when `hidden` is false.
     /// `keepSelf: false` also hides UnderTheBed's own icon. `completion` runs once macOS has answered.
@@ -31,6 +38,11 @@ enum NativeHiding {
             return
         }
         observeLaunches()
+        guard !isRecorderOpen else {
+            release()
+            completion?()
+            return
+        }
         var hiddenApps = Set(Defaults[.hiddenApps])
         if !keepSelf {
             hiddenApps.insert(AppInfo.bundleIdentifier)
@@ -39,7 +51,11 @@ enum NativeHiding {
             hiddenApps.remove(revealed)
         }
         // macOS takes an allow-list, so list every running app except the hidden ones.
-        let visible = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)).subtracting(hiddenApps)
+        let running = NSWorkspace.shared.runningApplications.compactMap { app in
+            app.bundleIdentifier.map { (bundle: $0, path: app.bundleURL?.path ?? "") }
+        }
+        let visible = Set(running.map(\.bundle))
+            .subtracting(CandidateFilter.withNestedApps(hiddenApps, running: running))
         UTBMenuBarRestrictionActivate(systemItems, Array(visible)) { newAssertion, error in
             defer { completion?() }
             if let error {
@@ -47,7 +63,7 @@ enum NativeHiding {
                 return
             }
             // Shown again while macOS was still answering.
-            guard hiding, let newAssertion else {
+            guard hiding, !isRecorderOpen, let newAssertion else {
                 newAssertion.map(UTBMenuBarRestrictionInvalidate)
                 return
             }
