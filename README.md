@@ -18,6 +18,7 @@ Bean lives under the bed, and the bed is the notch at the top of your screen. He
 | **See what is running** | Bean shows your hidden apps and marks the ones that are off. |
 | **Start, open, restart** | Click an app that is off to start it, or one that is on to open its menu. Point at a running app to restart it. |
 | **Pick apps to hide** | Choose apps in Settings, searchable and grouped into menu bar apps, other apps and parts of macOS. |
+| **Choose who hides them** | Bean hides the icons, or you turn them off in System Settings and Bean only keeps an eye on the apps. |
 | **Call him by keyboard** | One shortcut brings Bean out and sends him back. |
 | **Auto-hide** | After Show All Icons, icons hide again in 3 to 30 seconds. The timer restarts while you use the menu bar. |
 | **Open at login** | Starts with your Mac. |
@@ -51,8 +52,17 @@ Opening a hidden app's menu needs Accessibility permission. Without it, UnderThe
 ## Settings
 
 - **Apps:** the apps to hide.
-- **Hiding:** the auto-hide delay.
+- **Hiding:** whether Bean or macOS hides the icons, and the auto-hide delay.
 - **General:** open at login, the shortcut that calls Bean, and Quit.
+
+### Bean or macOS
+
+| | Bean hides | macOS hides |
+|---|---|---|
+| Open an app's menu from the box | Yes | Not while its icon is off |
+| Start and restart apps, see what is running | Yes | Yes |
+| Timers and other Live Activities in the menu bar | Hidden | Shown |
+| Stop button while recording the screen | Shown, with all hidden icons | Shown |
 
 ## FAQ
 

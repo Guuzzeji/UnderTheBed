@@ -17,7 +17,7 @@ final class HiddenIcons {
             resetTimer()
         }
         .tieToLifetime(of: self)
-        Defaults.observe(keys: .hiddenApps, options: []) {
+        Defaults.observe(keys: .macOSHidesIcons, .hiddenApps, options: []) {
             NativeHiding.reapply()
         }
         .tieToLifetime(of: self)

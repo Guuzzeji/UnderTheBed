@@ -7,6 +7,7 @@
 - **Any restriction hides every Live Activity,** even when its app is on the allow-list. The stop button of a macOS screen recording is one (owner `com.apple.screencaptureui`), so `NativeHiding` lifts the restriction while that app runs.
 - **An app's icon can belong to an app inside its bundle.** Docker's icon is owned by `com.electron.dockerdesktop`, not `com.docker.docker`. Hide and press both.
 - **A copy run from `build/` lost its own status item while hiding,** although it was on the allow-list. The copy in `/Applications` kept it. The app has no status item now, but remember this if one returns.
+- **macOS's own per-app menu bar settings are out of reach.** They would be a real block-list, but they live in a protected group container (`group.com.apple.controlcenter`).
 - **Swap restrictions, don't release first.** Hold the new assertion before invalidating the old one, or every icon flashes back for a moment.
 - **No Accessibility permission is needed to hide.** It is only needed to press a revealed app's icon from Bean's box (`AXExtrasMenuBar`).
 - **Menu bar height is not fixed.** It is 24 to 37 pt depending on the display and notch. Detect an open menu by its pop-up menu window level, not by a height.

@@ -10,12 +10,14 @@ final class ConstantsTests: XCTestCase {
     func testDefaultsKeyNames() {
         XCTAssertEqual(Defaults.Keys.hideAfterDelayEnabled.name, "hideAfterDelayEnabled")
         XCTAssertEqual(Defaults.Keys.hideAfterDelay.name, "hideAfterDelay")
+        XCTAssertEqual(Defaults.Keys.macOSHidesIcons.name, "macOSHidesIcons")
         XCTAssertEqual(Defaults.Keys.hiddenApps.name, "hiddenApps")
     }
 
     func testDefaultsKeyDefaults() {
         XCTAssertFalse(Defaults.Keys.hideAfterDelayEnabled.defaultValue)
         XCTAssertEqual(Defaults.Keys.hideAfterDelay.defaultValue, 10)
+        XCTAssertFalse(Defaults.Keys.macOSHidesIcons.defaultValue)
         XCTAssertEqual(Defaults.Keys.hiddenApps.defaultValue, [String]())
     }
 

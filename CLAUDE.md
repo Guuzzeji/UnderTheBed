@@ -28,7 +28,7 @@ make clean      # remove build/ and the generated project
 - `Constants.swift`: `Defaults` keys and app info.
 
 ## How hiding works
-macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other items off screen). `NativeHiding` instead gives macOS an allow-list: every running app except the hidden ones. There is no status item: Bean's notch lists the hidden apps. macOS 26 support was removed on purpose; don't add OS version checks back.
+macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other items off screen). `NativeHiding` instead gives macOS an allow-list: every running app except the hidden ones. There is no status item: Bean's notch lists the hidden apps. With `macOSHidesIcons` on, the user hides icons in System Settings and `NativeHiding` does nothing. macOS 26 support was removed on purpose; don't add OS version checks back.
 
 ## Rules
 - Bundle id is `com.guuzzeji.UnderTheBed`. Renaming a `Defaults` key string resets that setting for existing users.

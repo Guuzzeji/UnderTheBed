@@ -16,6 +16,13 @@ enum AppActions {
             launch(bundle)
             return
         }
+        if Defaults[.macOSHidesIcons] {
+            // An icon that is off in System Settings has no menu to press, so the app itself opens.
+            if !AXIsProcessTrusted() || !pressIcon(of: bundle) {
+                launch(bundle)
+            }
+            return
+        }
         guard NativeHiding.isHiding else {
             press(bundle)
             return
@@ -37,6 +44,17 @@ enum AppActions {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): !askedForAccessibility] as CFDictionary
         askedForAccessibility = true
         guard AXIsProcessTrustedWithOptions(options) else { return }
+        _ = pressIcon(of: bundle)
+    }
+
+    private static func launch(_ bundle: String) {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(),
+                                           completionHandler: nil)
+    }
+
+    /// False when the app has no icon in the menu bar.
+    private static func pressIcon(of bundle: String) -> Bool {
         // The icon can belong to an app inside this one's bundle (Docker).
         let running = NSWorkspace.shared.runningApplications
         let bundles = CandidateFilter.withNestedApps([bundle], running: running.compactMap { app in
@@ -44,15 +62,8 @@ enum AppActions {
         })
         let item = running.lazy.filter { bundles.contains($0.bundleIdentifier ?? "") }
             .compactMap { firstMenuBarItem(of: $0.processIdentifier) }.first
-        if let item {
-            AXUIElementPerformAction(item, kAXPressAction as CFString)
-        }
-    }
-
-    private static func launch(_ bundle: String) {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(),
-                                           completionHandler: nil)
+        guard let item else { return false }
+        return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
     }
 
     private static func firstMenuBarItem(of pid: pid_t) -> AXUIElement? {

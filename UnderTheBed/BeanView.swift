@@ -30,6 +30,8 @@ final class BeanModel: ObservableObject {
     var targets: [String: CGRect] = [:]
     @Published var notchSize = CGSize(width: 190, height: 32)
     @Published var isHiding = true
+    /// Icons are off in System Settings, so there is nothing to show or hide here.
+    @Published var macOSHides = false
     /// Bundle identifier of an app that did not quit when asked.
     @Published var stuck: String?
     @Published var restarting: Set<String> = []
@@ -190,7 +192,9 @@ struct BeanView: View {
 
     private var footer: some View {
         HStack {
-            Button(model.isHiding ? "Show All Icons" : "Hide Icons", action: actions.toggleIcons)
+            if !model.macOSHides {
+                Button(model.isHiding ? "Show All Icons" : "Hide Icons", action: actions.toggleIcons)
+            }
             Spacer()
             Button("Settings…", action: actions.settings)
         }
