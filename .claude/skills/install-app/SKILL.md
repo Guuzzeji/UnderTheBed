@@ -36,4 +36,8 @@ Try what changed yourself. Do not leave the first test to the user.
 Then tell the user what you tested and what you did not.
 
 ## Permissions after reinstalling
-With the default ad hoc signing, every build has a new code signature, so macOS forgets the Accessibility permission. Tell the user to turn UnderTheBed off and on again in System Settings → Privacy & Security → Accessibility if clicking an app in Bean's box no longer opens its menu. Signing with a Developer ID (the `connect-developer-id` skill) keeps the permission across builds.
+With the default ad hoc signing, every build has a new code signature, so macOS forgets the Accessibility permission. If clicking an app in Bean's box no longer opens its menu, open the right page for the user:
+```shell
+open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
+```
+On macOS 27.3 that page is called "System & App Protection Override". The user removes UnderTheBed with − if it is listed, then adds `/Applications/UnderTheBed.app` with +. Never grant it for them. Signing with their own identity (the `connect-developer-id` skill) keeps the permission across builds.
