@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/app-icon.png" alt="UnderTheBed app icon: a white bed on an indigo tile" width="128"></p>
+<p align="center"><img src="docs/images/app-icon.png" alt="UnderTheBed app icon: Bean, a white ragdoll cat, asleep on a cardboard box" width="128"></p>
 <h1 align="center">UnderTheBed</h1>
 <p align="center"><strong>A cat who keeps your menu bar tidy.</strong><br>A free, open-source menu bar manager for macOS 27.</p>
 <p align="center">
