@@ -29,6 +29,10 @@ release:
 	$(MAKE) build CONFIG=Release
 	ditto -c -k --keepParent build/Build/Products/Release/UnderTheBed.app build/UnderTheBed.zip
 
+# Run the unit tests.
+test: $(PROJECT)
+	$(XCODEBUILD) test
+
 # Open the project in Xcode.
 open: $(PROJECT)
 	xed .
@@ -47,4 +51,4 @@ clean:
 $(PROJECT): project.yml
 	xcodegen
 
-.PHONY: build run install quit release open lint setup clean
+.PHONY: build run install quit release test open lint setup clean

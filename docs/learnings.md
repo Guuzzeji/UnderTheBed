@@ -24,6 +24,9 @@
 - **Ad hoc builds lose the Accessibility permission on every rebuild.** Each build gets a new signature, so macOS treats it as a new app. Developer ID signing (`Configs/Signing.local.xcconfig`) keeps the permission.
 - **xcodebuild prints DVTCoreDevice and CoreSimulator errors** when Xcode and its simulator runtime are out of sync. They do not affect macOS builds.
 
+## CI
+- **GitHub's macOS 27 runner is called `xcode-27`,** not `macos-27`. It has no xcodegen or swiftlint, so the workflows install them.
+
 ## Screenshots
 - **The macOS 27 menu bar is see-through.** Any crop of it shows whatever is behind it, so check every frame before publishing.
 - **Open menus drop synthetic mouse moves.** When scripting clicks with CGEvent, post the click at explicit coordinates, not at the cursor's current position.

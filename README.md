@@ -2,6 +2,7 @@
 <h1 align="center">UnderTheBed</h1>
 <p align="center"><strong>A cat who keeps your menu bar tidy.</strong><br>A free, open-source menu bar manager for macOS 27.</p>
 <p align="center">
+	<a href="https://github.com/Guuzzeji/UnderTheBed/actions/workflows/ci.yml"><img src="https://github.com/Guuzzeji/UnderTheBed/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 	<img src="https://img.shields.io/badge/macOS-27%2B-lightgrey.svg" alt="Requires macOS 27 or later">
 	<img src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-orange.svg" alt="Written in Swift with SwiftUI and AppKit">
 	<a href="LICENSE"><img src="https://img.shields.io/badge/License-MPL%202.0-blue.svg" alt="License: MPL 2.0"></a>
@@ -82,6 +83,7 @@ make           # Debug build
 make run       # build and launch from build/
 make install   # Release build into /Applications, then relaunch
 make release   # Release build zipped to build/UnderTheBed.zip
+make test      # unit tests
 make open      # open the generated Xcode project
 ```
 

@@ -11,6 +11,7 @@ git clone https://github.com/Guuzzeji/UnderTheBed
 cd UnderTheBed
 make setup   # installs xcodegen and swiftlint
 make run     # builds and launches the app
+make test    # runs the unit tests
 ```
 `project.yml` defines the Xcode project; `UnderTheBed.xcodeproj` is generated and not checked in. See `CLAUDE.md` for the code layout and `docs/` for notes.
 
