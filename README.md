@@ -1,15 +1,17 @@
 <p align="center"><img src="docs/images/app-icon.png" alt="UnderTheBed app icon: Bean, a white ragdoll cat, asleep on a cardboard box" width="128"></p>
-<h1 align="center">UnderTheBed</h1>
-<p align="center"><strong>A cat who keeps your menu bar tidy.</strong><br>A free, open-source menu bar manager for macOS 27.</p>
+<h1 align="center">UnderTheBed: hide menu bar icons on macOS 27</h1>
+<p align="center"><strong>A cat who keeps your Mac menu bar tidy.</strong><br>A free, open-source menu bar manager that lives in the notch.</p>
 <p align="center">
 	<img src="https://img.shields.io/badge/macOS-27%2B-lightgrey.svg" alt="Requires macOS 27 or later">
 	<img src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-orange.svg" alt="Written in Swift with SwiftUI and AppKit">
 	<a href="LICENSE"><img src="https://img.shields.io/badge/License-MPL%202.0-blue.svg" alt="License: MPL 2.0"></a>
 </p>
 
-<p align="center"><img src="docs/images/bean-demo.gif" alt="Bean drops out of the notch onto his box of hidden apps, looks at an app that is off, gets petted and hops back up" width="520"></p>
+<p align="center"><img src="docs/images/bean-demo.gif" alt="Bean drops out of the MacBook notch onto his box of hidden menu bar apps, looks at an app that is off, gets petted and hops back up" width="520"></p>
 
-Bean lives under the bed, and the bed is the notch at the top of your screen. He hides the menu bar icons you rarely use. Point at the top center of the screen and he comes out with those apps and shows which are running. On a screen without a notch, he brings his own. UnderTheBed was originally based on [Dozer](https://github.com/Mortennn/Dozer).
+Bean lives under the bed, and the bed is the notch at the top of your screen. He hides the menu bar icons you rarely use. Point at the top center of the screen and he comes out with those apps and shows which are running. On a screen without a notch, he brings his own.
+
+UnderTheBed does the same job as Bartender, Ice, Hidden Bar and [Dozer](https://github.com/Mortennn/Dozer), which it was originally based on.
 
 ## At a glance
 
@@ -65,6 +67,9 @@ Opening a hidden app's menu needs Accessibility permission. Without it, UnderThe
 | Stop button while recording the screen | Shown, with all hidden icons | Shown |
 
 ## FAQ
+
+**How do I hide menu bar icons on macOS 27?**
+Install UnderTheBed, open its Settings and turn on the apps you want hidden. Their icons leave the menu bar until you call Bean.
 
 **Why does it need Accessibility permission?**
 Hiding works without it. It is only used to open a hidden app's menu for you from Bean's box.
