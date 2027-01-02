@@ -37,8 +37,11 @@ macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other 
 - `ponytail:` comments mark known, deliberate shortcuts and their limit.
 - Dependencies are SPM packages in `project.yml`: Defaults, LaunchAtLogin-Modern, MASShortcut (pinned to a revision).
 
-## CI (`.github/workflows/`)
+## CI and releases (`.github/workflows/`)
 - `ci.yml`: lint, tests and a Release build on every push to `master` and every pull request.
+- `pr.yml`: a pull request ticks exactly one Release box in its body, and adds to `## [Unreleased]` in `CHANGELOG.md` unless the box is "none".
+- `release.yml`: run by hand. Bumps `MARKETING_VERSION` in `project.yml`, turns "Unreleased" into the new version, tags it and publishes the zip. Never bump the version yourself.
+- Every build is named `UnderTheBed.zip`. `ReleaseLookup.swift` looks for that exact name.
 
 ## Notes and learnings
 Record non-obvious findings in `docs/learnings.md` (one short entry each). Longer write-ups, plans and reviews go in `docs/notes/YYYY-MM-DD-topic.md`. Read `docs/learnings.md` before touching menu bar hiding.

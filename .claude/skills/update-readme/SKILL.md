@@ -1,6 +1,6 @@
 ---
 name: update-readme
-description: Update README.md (and the CHANGELOG.md UnderTheBed section) after user-visible changes, such as a new feature, setting, menu item, icon or look, a change in behavior or requirements, or new build commands. Uses the unslop skill's copy rules so the writing stays short and readable. Use after such a change lands, or when the user says "update the readme", "document this feature" or "the readme is out of date".
+description: Update README.md (and the CHANGELOG.md Unreleased section) after user-visible changes, such as a new feature, setting, menu item, icon or look, a change in behavior or requirements, or new build commands. Uses the unslop skill's copy rules so the writing stays short and readable. Use after such a change lands, or when the user says "update the readme", "document this feature" or "the readme is out of date".
 ---
 
 # Update the README
@@ -37,7 +37,7 @@ Invoke the `unslop` skill (`unslop:unslop`) and apply only its sign audit and Co
 If `unslop` is not installed, apply the four rules above.
 
 ## 4. CHANGELOG
-Add one line per user-visible change to the `## UnderTheBed` section at the top of `CHANGELOG.md`, in the same plain style.
+Add one line per user-visible change to the `## [Unreleased]` section at the top of `CHANGELOG.md`, in the same plain style.
 
 ## 5. Finish
 Show the user the README diff. Commit it with the feature, or on its own as `docs: update README for <change>`.

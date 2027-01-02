@@ -1,7 +1,11 @@
 # Changelog
 
-## UnderTheBed
-Originally based on Dozer 4.2.0.
+Notable changes to UnderTheBed. The version lives in `project.yml`. Running the Release workflow moves
+"Unreleased" into a new version section.
+
+## [Unreleased]
+
+The first release, originally based on Dozer 4.2.0.
 * macOS 27: hides chosen apps through the system menu bar allow-list, since the old wide-icon trick no longer works there.
 * Bean, a cat, lives in the notch and replaces the bed icon. Point at the top center of any screen to see which hidden apps are running, and start, open or restart them. Screens without a notch get a drawn one.
 * The keyboard shortcut now calls Bean instead of showing all icons.
@@ -15,6 +19,10 @@ Originally based on Dozer 4.2.0.
 * Requires macOS 27. The macOS 26 mode (two or three bed icons, option-click section, hide at launch setting) is gone.
 * New bundle identifier `com.guuzzeji.UnderTheBed`, so it runs next to Dozer. Dozer settings do not carry over.
 * "Use the full menu bar width" is removed.
+
+## Dozer versions
+
+UnderTheBed started from Dozer. These versions came before it.
 
 ## Version 4.2.0
 New features:

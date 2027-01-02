@@ -16,4 +16,4 @@ make test    # runs the unit tests
 `project.yml` defines the Xcode project; `UnderTheBed.xcodeproj` is generated and not checked in. See `CLAUDE.md` for the code layout and `docs/` for notes.
 
 ## Pull requests
-Summarize what changed, link related issues (`Fixes #100`), and add an entry to `CHANGELOG.md`.
+Summarize what changed, link related issues (`Fixes #100`), and tick one Release box in the template. Unless it is "none", add an entry under `## [Unreleased]` in `CHANGELOG.md`.
