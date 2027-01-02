@@ -26,6 +26,8 @@
 
 ## CI
 - **GitHub's macOS 27 runner is called `xcode-27`,** not `macos-27`. It has no xcodegen or swiftlint, so the workflows install them.
+- **CodeQL can't scan Xcode 27 builds.** It can't trace a build on macOS 27 or with Xcode 27, and reads Swift up to 6.3. `codeql.yml` builds on `macos-26` with `MACOSX_DEPLOYMENT_TARGET=26.0`, which works while no macOS 27-only API is used.
+- **CodeQL's default setup can't build this repo.** Its autobuild needs a checked-in Xcode project (`no-project-found`), and it took the `Brewfile` for Ruby. While it is on, GitHub rejects results from `codeql.yml`.
 - **GitHub turns schedules off after 60 days without repository activity.** If the nightly stops, enable it again on the Actions page.
 
 ## Screenshots
