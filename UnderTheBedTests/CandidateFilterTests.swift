@@ -71,4 +71,18 @@ final class CandidateFilterTests: XCTestCase {
     func testKeepsAppWithoutAPathWhenNameIsVisible() {
         XCTAssertTrue(CandidateFilter.keeps(path: nil, name: "Example", isHidden: false))
     }
+
+    func testHidesAppsInsideAHiddenApp() {
+        let running = [(bundle: "com.docker.docker", path: "/Applications/Docker.app"),
+                       (bundle: "com.electron.dockerdesktop", path: "/Applications/Docker.app/Contents/MacOS/Docker Desktop.app"),
+                       (bundle: "com.example.dockerish", path: "/Applications/Docker.app.old"),
+                       (bundle: "eu.exelban.Stats", path: "/Applications/Stats.app")]
+        XCTAssertEqual(CandidateFilter.withNestedApps(["com.docker.docker"], running: running),
+                       ["com.docker.docker", "com.electron.dockerdesktop"])
+    }
+
+    func testHidesNothingElse() {
+        let running = [(bundle: "eu.exelban.Stats", path: "/Applications/Stats.app"), (bundle: "no.path", path: "")]
+        XCTAssertEqual(CandidateFilter.withNestedApps(["not.running"], running: running), ["not.running"])
+    }
 }

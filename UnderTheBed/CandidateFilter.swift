@@ -20,6 +20,13 @@ enum CandidateFilter {
         }
     }
 
+    /// The hidden apps plus the running apps inside their bundles. Docker's icon, for one, belongs to
+    /// `com.electron.dockerdesktop` inside Docker.app, so hiding only `com.docker.docker` leaves it in the bar.
+    static func withNestedApps(_ hidden: Set<String>, running: [(bundle: String, path: String)]) -> Set<String> {
+        let roots = running.filter { hidden.contains($0.bundle) && !$0.path.isEmpty }.map { $0.path + "/" }
+        return hidden.union(running.filter { app in roots.contains { app.path.hasPrefix($0) } }.map(\.bundle))
+    }
+
     /// A hidden app is always kept, so it still shows in the Hidden Apps pane and can be switched off.
     static func keeps(path: String?, name: String, isHidden: Bool) -> Bool {
         if isHidden {

@@ -4,6 +4,8 @@
 - **macOS 27 ignores the length trick.** A 10,000 pt status item no longer pushes other items off screen, so `NativeHiding` uses the private MenuBarClientCore API instead (adapted from Hidden Bar, MIT).
 - **MenuBarClientCore takes an allow-list, not a block-list.** Every running app except the hidden ones must be listed, so an app launched while hiding gets hidden too. `didLaunchApplicationNotification` never arrives for agent apps (`LSUIElement`), which is what menu bar apps are, so `NativeHiding` observes `NSWorkspace.shared.runningApplications` with KVO and re-applies on the main queue (the KVO handler runs on whatever queue the change happens on).
 - **System items are allowed by number.** The clock, Control Center and other macOS items are allowed as system item IDs 0..<64.
+- **Any restriction hides every Live Activity,** even when its app is on the allow-list. The stop button of a macOS screen recording is one (owner `com.apple.screencaptureui`), so `NativeHiding` lifts the restriction while that app runs.
+- **An app's icon can belong to an app inside its bundle.** Docker's icon is owned by `com.electron.dockerdesktop`, not `com.docker.docker`. Hide and press both.
 - **Swap restrictions, don't release first.** Hold the new assertion before invalidating the old one, or every icon flashes back for a moment.
 - **No Accessibility permission is needed to hide.** It is only needed to press a revealed app's icon from the bed menu (`AXExtrasMenuBar`).
 - **Menu bar height is not fixed.** It is 24 to 37 pt depending on the display and notch. Detect an open menu by its pop-up menu window level, not by a height.
