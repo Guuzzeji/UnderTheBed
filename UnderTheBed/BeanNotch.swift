@@ -62,7 +62,16 @@ final class BeanNotch {
         return NSScreen.screens.first { NotchFrame.frame(of: $0).insetBy(dx: 0, dy: -1).contains(mouse) }
     }
 
-    private func open(on screen: NSScreen) {
+    /// The keyboard shortcut: calls Bean on the screen with the pointer, or sends him back.
+    func toggle() {
+        if model.isOpen {
+            close()
+        } else if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? .main {
+            open(on: screen, calledByShortcut: true)
+        }
+    }
+
+    private func open(on screen: NSScreen, calledByShortcut: Bool = false) {
         let notch = NotchFrame.frame(of: screen)
         model.notchSize = notch.size
         model.hasNotch = screen.auxiliaryTopLeftArea != nil
@@ -75,7 +84,7 @@ final class BeanNotch {
         // Next turn, so the notch is on screen before it grows.
         DispatchQueue.main.async { [self] in
             model.isOpen = true
-            followPointer()
+            followPointer(calledByShortcut: calledByShortcut)
         }
     }
 
@@ -93,8 +102,10 @@ final class BeanNotch {
     }
 
     /// Polls only while open: a mouse that leaves quickly may never send this window an exit event.
-    private func followPointer() {
+    private func followPointer(calledByShortcut: Bool) {
         let step = 1.0 / 30
+        // Called by shortcut, he waits for the pointer a while instead of leaving at once.
+        var patience = calledByShortcut ? 6.0 : Self.closeDelay
         var outside = 0.0
         leaveTimer?.invalidate()
         leaveTimer = .scheduledTimer(withTimeInterval: step, repeats: true) { [unowned self] _ in
@@ -105,8 +116,13 @@ final class BeanNotch {
             if model.pointed != pointed {
                 model.pointed = pointed
             }
-            outside = contentFrame.contains(mouse) ? 0 : outside + step
-            if outside >= Self.closeDelay {
+            if contentFrame.contains(mouse) {
+                outside = 0
+                patience = Self.closeDelay
+            } else {
+                outside += step
+            }
+            if outside >= patience {
                 close()
             }
         }
@@ -137,12 +153,12 @@ final class BeanNotch {
                 if app.isRunning {
                     close()
                 }
-                AppMenu.open(app.id)
+                AppActions.open(app.id)
             },
             restart: { [unowned self] app in restart(app, force: false) },
             forceRestart: { [unowned self] app in restart(app, force: true) },
             toggleIcons: { [unowned self] in
-                BedIcons.shared.toggle()
+                HiddenIcons.shared.toggle()
                 refresh()
             },
             settings: { [unowned self] in

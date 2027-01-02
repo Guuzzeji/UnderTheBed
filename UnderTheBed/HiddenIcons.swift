@@ -5,29 +5,20 @@
 import Cocoa
 import Defaults
 
-/// The bed status item, and whether menu bar icons are shown. `NativeHiding` does the hiding.
-final class BedIcons {
-    static let shared = BedIcons()
-    private let statusItem = NSStatusBar.system.statusItem(withLength: Defaults[.buttonPadding])
+/// Whether the hidden apps' icons are shown, and when they go away again. `NativeHiding` does the hiding.
+final class HiddenIcons {
+    static let shared = HiddenIcons()
     private var hideTimer: Timer?
     private var interactionTimer: Timer?
 
     private init() {
-        setIcon()
-        AppMenu.attach(to: statusItem)
-
         // Settings write Defaults directly; the side effects live here.
-        Defaults.observe(keys: .iconSize, .buttonPadding, options: []) { [unowned self] in
-            setIcon()
-        }
-        .tieToLifetime(of: self)
         Defaults.observe(keys: .hideAfterDelayEnabled, .hideAfterDelay, options: []) { [unowned self] in
             resetTimer()
         }
         .tieToLifetime(of: self)
-        // "Hide the bed icon too" needs a shortcut to bring icons back, so show everything when either changes.
-        Defaults.observe(keys: .noIconMode, .isShortcutSet, options: []) { [unowned self] in
-            show()
+        Defaults.observe(keys: .hiddenApps, options: []) {
+            NativeHiding.reapply()
         }
         .tieToLifetime(of: self)
     }
@@ -35,7 +26,7 @@ final class BedIcons {
     func hide() {
         hideTimer?.invalidate()
         interactionTimer?.invalidate()
-        NativeHiding.apply(hidden: true, keepSelf: !(Defaults[.noIconMode] && Defaults[.isShortcutSet]))
+        NativeHiding.apply(hidden: true)
     }
 
     func show() {
@@ -48,7 +39,7 @@ final class BedIcons {
                 }
             }
         }
-        NativeHiding.apply(hidden: false, keepSelf: true)
+        NativeHiding.apply(hidden: false)
     }
 
     func toggle() {
@@ -71,15 +62,6 @@ final class BedIcons {
                 hide()
             }
         }
-    }
-
-    private func setIcon() {
-        statusItem.length = Defaults[.buttonPadding]
-        // Rendered at the point size; resizing the image would squash the wide bed.
-        let image = NSImage(systemSymbolName: "bed.double.fill", accessibilityDescription: "UnderTheBed")?
-            .withSymbolConfiguration(.init(pointSize: CGFloat(Defaults[.iconSize]), weight: .regular))
-        image?.isTemplate = true
-        statusItem.button?.image = image
     }
 
     /// Whether a menu hangs from a menu bar: an on-screen pop-up menu window whose top edge sits within

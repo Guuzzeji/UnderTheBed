@@ -19,16 +19,16 @@ make clean      # remove build/ and the generated project
 
 ## Layout (`UnderTheBed/`)
 - `AppDelegate.swift`, `Other/main.swift`: startup; binds the MASShortcut toggle.
-- `BedIcons.swift`: singleton that owns the bed status item, show/hide/toggle, auto-hide timers, and observes the `Defaults` keys that settings write.
-- `BeanNotch.swift`: Bean's window: pointer, where it opens (`NotchFrame.swift`), restarting apps. `BeanView.swift` is what it shows.
+- `HiddenIcons.swift`: singleton for show/hide/toggle and the auto-hide timers; observes the `Defaults` keys that settings write.
+- `BeanNotch.swift`: Bean's window: pointer and shortcut, where it opens (`NotchFrame.swift`), restarting apps. `BeanView.swift` is what it shows.
 - `BeanCat.swift`: draws Bean. `BeanMotion` is a pure function of time (tests check nothing jumps); `BeanMood` is what the pointer and app states change.
 - `NativeHiding.swift`: does the hiding. Calls the private MenuBarClientCore allow-list API through `Other/MenuBarRestriction.{h,m}`, which catches Objective-C exceptions if the API changes.
-- `AppMenu.swift`: the bed menu: lists hidden apps, reveals one and presses its icon via Accessibility.
+- `AppActions.swift`: starts a hidden app, or reveals it and presses its icon via Accessibility.
 - `SettingsView.swift`: SwiftUI settings window hosted in an AppKit `NSWindow` (agent apps have no SwiftUI `Settings` scene).
 - `Constants.swift`: `Defaults` keys and app info.
 
 ## How hiding works
-macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other items off screen). `NativeHiding` instead gives macOS an allow-list: every running app except the hidden ones. One bed icon; its menu (`AppMenu`) lists hidden apps. macOS 26 support was removed on purpose; don't add OS version checks back.
+macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other items off screen). `NativeHiding` instead gives macOS an allow-list: every running app except the hidden ones. There is no status item: Bean's notch lists the hidden apps. macOS 26 support was removed on purpose; don't add OS version checks back.
 
 ## Rules
 - Bundle id is `com.guuzzeji.UnderTheBed`. Renaming a `Defaults` key string resets that setting for existing users.

@@ -3,21 +3,26 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import Cocoa
+import Defaults
 import MASShortcut
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         MASShortcutBinder.shared()?.bindShortcut(withDefaultsKey: UserDefaultKeys.Shortcuts.ToggleMenuItems) {
-            BedIcons.shared.toggle()
+            BeanNotch.shared.toggle()
         }
-        // Hidden apps are reached through the bed menu, so start hidden.
-        BedIcons.shared.hide()
+        HiddenIcons.shared.hide()
         BeanNotch.shared.start()
+        // Bean has no icon of his own, so a first launch would otherwise show nothing at all.
+        if Defaults[.hiddenApps].isEmpty {
+            SettingsWindow.show(.apps)
+        }
     }
 
-    // Show all icons when UnderTheBed is opened again from Finder etc.
-    func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        BedIcons.shared.show()
-        return true
+    /// Opened again from Finder or Spotlight: the way back in when Bean can't be reached.
+    func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
+        HiddenIcons.shared.show()
+        SettingsWindow.show(.apps)
+        return false
     }
 }

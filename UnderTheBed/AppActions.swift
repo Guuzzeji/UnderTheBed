@@ -5,72 +5,15 @@
 import Cocoa
 import Defaults
 
-/// The bed icon's menu. It lists the hidden apps; picking one shows only that app's
-/// icon and opens its menu, so the bar never fills up with every hidden icon at once.
-final class AppMenu: NSObject, NSMenuDelegate {
-    private static let shared = AppMenu()
+/// What picking a hidden app does: start it when it is off, open its menu when it is on.
+enum AppActions {
     private static var watcher: Timer?
     private static var askedForAccessibility = false
 
-    /// Gives the status item a menu, so macOS opens and places it like any native menu bar menu.
-    static func attach(to statusItem: NSStatusItem) {
-        let menu = NSMenu()
-        menu.delegate = shared
-        statusItem.menu = menu
-    }
-
-    /// Rebuilt on every open, since running and hidden apps change.
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        let hidden = Defaults[.hiddenApps]
-        for bundle in hidden {
-            let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
-            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
-            let name = running?.localizedName ?? url?.deletingPathExtension().lastPathComponent ?? bundle
-            let item = menu.addItem(withTitle: name, action: #selector(openApp(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = bundle
-            // A hidden app that is not running shows dimmed, but stays enabled so picking it launches it.
-            if running == nil {
-                item.attributedTitle = NSAttributedString(
-                    string: name, attributes: [.foregroundColor: NSColor.secondaryLabelColor])
-            }
-            let icon = (running?.icon?.copy() as? NSImage)
-                ?? url.map { NSWorkspace.shared.icon(forFile: $0.path) }
-                ?? NSImage(systemSymbolName: "app.dashed", accessibilityDescription: nil)
-            icon?.size = NSSize(width: 16, height: 16)
-            item.image = icon
-        }
-        if menu.items.isEmpty {
-            menu.addItem(withTitle: "No Hidden Apps", action: nil, keyEquivalent: "").isEnabled = false
-        }
-        menu.addItem(.separator())
-
-        let add = NSMenu()
-        for (bundle, name) in NativeHiding.candidates(hidden: Set(hidden)) where !hidden.contains(bundle) {
-            let item = add.addItem(withTitle: name, action: #selector(addApp(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = bundle
-        }
-        menu.addItem(withTitle: "Add App", action: nil, keyEquivalent: "").submenu = add
-
-        menu.addItem(withTitle: NativeHiding.isHiding ? "Show All Icons" : "Hide Icons",
-                     action: #selector(toggleAll), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
-    }
-
-    @objc private func openApp(_ sender: NSMenuItem) {
-        guard let bundle = sender.representedObject as? String else { return }
-        Self.open(bundle)
-    }
-
-    /// Opens a hidden app's menu, or launches the app when it is off.
     static func open(_ bundle: String) {
         // Not running now: launch it instead of pressing an icon that is not in the bar yet.
         if NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first == nil {
-            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return }
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(),
-                                               completionHandler: nil)
+            launch(bundle)
             return
         }
         guard NativeHiding.isHiding else {
@@ -85,20 +28,6 @@ final class AppMenu: NSObject, NSMenuDelegate {
                 hideWhenDone()
             }
         }
-    }
-
-    @objc private func addApp(_ sender: NSMenuItem) {
-        guard let bundle = sender.representedObject as? String else { return }
-        Defaults[.hiddenApps] = Set(Defaults[.hiddenApps]).union([bundle]).sorted()
-        NativeHiding.reapply()
-    }
-
-    @objc private func toggleAll() {
-        BedIcons.shared.toggle()
-    }
-
-    @objc private func openSettings() {
-        SettingsWindow.show(.apps)
     }
 
     /// Opens the app's menu bar menu by pressing its icon. Needs Accessibility; without it, the icon
@@ -118,6 +47,12 @@ final class AppMenu: NSObject, NSMenuDelegate {
         if let item {
             AXUIElementPerformAction(item, kAXPressAction as CFString)
         }
+    }
+
+    private static func launch(_ bundle: String) {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(),
+                                           completionHandler: nil)
     }
 
     private static func firstMenuBarItem(of pid: pid_t) -> AXUIElement? {
@@ -140,7 +75,7 @@ final class AppMenu: NSObject, NSMenuDelegate {
         var ticks = 0
         watcher = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
             ticks += 1
-            if BedIcons.shared.isUserInteractingWithStatusBar() {
+            if HiddenIcons.shared.isUserInteractingWithStatusBar() {
                 sawMenu = true
                 return
             }

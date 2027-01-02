@@ -7,60 +7,30 @@ import Defaults
 import LaunchAtLogin
 import MASShortcut
 
-enum SettingsPane: CaseIterable, Identifiable {
-    case general, menuBar, shortcut, apps, about
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case apps = "Apps", hiding = "Hiding", general = "General"
 
     var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .general: "General"
-        case .menuBar: "Menu Bar"
-        case .shortcut: "Shortcut"
-        case .apps: "Hidden Apps"
-        case .about: "About"
-        }
-    }
-
-    var summary: String {
-        switch self {
-        case .general: "When UnderTheBed starts and when it tucks icons away"
-        case .menuBar: "How the bed icon looks and behaves in the menu bar"
-        case .shortcut: "Show or hide menu bar icons from any app"
-        case .apps: "Hidden apps live in the bed menu. Pick one there to open its menu"
-        case .about: ""
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .general: "gearshape.fill"
-        case .menuBar: "menubar.rectangle"
-        case .shortcut: "command"
-        case .apps: "eye.slash.fill"
-        case .about: "info"
-        }
-    }
 }
 
 /// The one settings window. An agent app has no SwiftUI `Settings` scene, so AppKit hosts the view.
 @Observable
 final class SettingsWindow {
     static let shared = SettingsWindow()
-    var pane: SettingsPane? = .general
+    var pane = SettingsPane.apps
     @ObservationIgnored private var window: NSWindow?
 
     static func show(_ pane: SettingsPane) {
         shared.pane = pane
         if shared.window == nil {
-            let hosting = NSHostingController(rootView: SettingsView())
-            hosting.sceneBridgingOptions = .all
-            let window = NSWindow(contentViewController: hosting)
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.toolbarStyle = .unified
-            window.title = "UnderTheBed"
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            // The bed reaches up to the window's top edge, behind the window buttons.
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.title = "UnderTheBed Settings"
             window.isReleasedWhenClosed = false
-            window.setContentSize(NSSize(width: 760, height: 560))
+            window.setContentSize(NSSize(width: 560, height: 680))
             window.center()
             shared.window = window
         }
@@ -69,221 +39,180 @@ final class SettingsWindow {
     }
 }
 
-/// A white SF Symbol on a rounded square in the app's one tile color, the System Settings icon style.
-private struct SymbolTile: View {
-    let symbol: String
-    var size: CGFloat = 20
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
-            .fill(Color.indigo.gradient)
-            .frame(width: size, height: size)
-            .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.55, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-    }
-}
+// Controls write Defaults through `@Default`; `HiddenIcons` observes the keys and applies the side effects.
 
 struct SettingsView: View {
     @Bindable private var settings = SettingsWindow.shared
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 4) {
-                ForEach(SettingsPane.allCases) { pane in
-                    tab(pane)
-                }
+            BedHeader()
+            Picker("Settings", selection: $settings.pane) {
+                ForEach(SettingsPane.allCases) { Text($0.rawValue) }
             }
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity)
-            Divider()
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 280)
+            .padding(.top, 16)
 
-            let pane = settings.pane ?? .general
             Group {
-                switch pane {
-                case .general: GeneralPane()
-                case .menuBar: MenuBarPane()
-                case .shortcut: ShortcutPane()
+                switch settings.pane {
                 case .apps: AppsPane()
-                case .about: AboutPane()
+                case .hiding: HidingPane()
+                case .general: GeneralPane()
                 }
             }
             .formStyle(.grouped)
         }
-        .frame(minWidth: 700, minHeight: 480)
-    }
-
-    /// One tab: the pane's tile above its title, tinted when it is the pane on screen.
-    private func tab(_ pane: SettingsPane) -> some View {
-        let isSelected = settings.pane == pane
-        return Button {
-            settings.pane = pane
-        } label: {
-            VStack(spacing: 4) {
-                SymbolTile(symbol: pane.symbol)
-                Text(pane.title)
-                    .font(.caption)
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
-            }
-            .frame(minWidth: 84)
-            .padding(.vertical, 6)
-            .padding(.horizontal, 8)
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.accentColor.opacity(0.18))
-                }
-            }
-            .contentShape(.rect(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .tint(CardboardBox.accent)
+        .frame(minWidth: 520, minHeight: 520)
+        .ignoresSafeArea(edges: .top)
     }
 }
 
-/// The first section of every pane: tile, title and one line on what the pane is for.
-private struct PaneHeader: View {
-    let pane: SettingsPane
-    var detail: String?
+/// Bean on his box, the same one as in the notch. Apps picked below land in it.
+private struct BedHeader: View {
+    private static let shown = 12
+    @Default(.hiddenApps) private var hiddenApps
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appearsActive) private var appearsActive
+    @State private var apps = BeanApp.hidden()
+    @State private var openedAt = Date.now
+    @State private var isPetted = false
+    /// Looking into the box, just after an app went in or out.
+    @State private var isCurious = false
 
     var body: some View {
-        Section {
-            HStack(spacing: 12) {
-                SymbolTile(symbol: pane.symbol, size: 40)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pane.title).font(.title3.weight(.semibold))
-                    Text(detail ?? pane.summary)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                bean
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(headline)
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.white)
+                    Text("Point at the top center of any screen to call Bean")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.white.opacity(0.7))
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, maxHeight: BeanCat.boxEdge, alignment: .leading)
             }
-            .padding(.vertical, 4)
+            .frame(height: BeanCat.size.height, alignment: .top)
+            .padding(.top, 28)
+            .padding(.horizontal, 20)
+            contents
         }
+        .background { CardboardBox(cornerRadius: 0).padding(.top, 28 + BeanCat.boxEdge) }
+        .background(alignment: .top) { UnderBedLight().frame(height: 28 + BeanCat.boxEdge) }
+        .clipped()
+        .task(id: hiddenApps) {
+            let current = BeanApp.hidden()
+            guard current != apps else { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { apps = current }
+            isCurious = true
+            try? await Task.sleep(for: .seconds(1.1))
+            if !Task.isCancelled {
+                isCurious = false
+            }
+        }
+    }
+
+    private var bean: some View {
+        // Still while another window is in use, so an open settings window costs nothing.
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion || !appearsActive)) { timeline in
+            let time = max(timeline.date.timeIntervalSince(openedAt), 0)
+            BeanCat(time: reduceMotion ? 0 : time, motion: reduceMotion ? .still : .at(time), mood: mood)
+                .animation(.spring(duration: 0.35, bounce: 0.15), value: mood)
+        }
+        .onHover { isPetted = $0 }
+    }
+
+    private var mood: BeanMood {
+        if isPetted { return BeanMood(petted: 1) }
+        return isCurious ? BeanMood(leftEye: 1, rightEye: 1, look: 0.5, attention: 1) : BeanMood()
+    }
+
+    private var headline: String {
+        switch apps.count {
+        case 0: "Nothing under the bed yet"
+        case 1: "1 app under the bed"
+        default: "\(apps.count) apps under the bed"
+        }
+    }
+
+    private var contents: some View {
+        HStack(spacing: 8) {
+            if apps.isEmpty {
+                Text("Turn on an app below to put it in the box")
+                    .font(.system(size: 13))
+            }
+            ForEach(apps.prefix(Self.shown)) { app in
+                Image(nsImage: app.icon)
+                    .resizable()
+                    .frame(width: 28, height: 28)
+                    .help(app.name)
+                    .accessibilityLabel(app.name)
+                    .transition(.offset(y: -12).combined(with: .opacity))
+            }
+            if apps.count > Self.shown {
+                Text("+\(apps.count - Self.shown)").font(.system(size: 13)).monospacedDigit()
+            }
+        }
+        .foregroundStyle(CardboardBox.ink)
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
     }
 }
 
-// Controls write Defaults through `@Default`; `BedIcons` observes the keys and applies the side effects.
-
-private struct GeneralPane: View {
+private struct HidingPane: View {
     @Default(.hideAfterDelayEnabled) private var hideAfterDelay
     @Default(.hideAfterDelay) private var delay
 
     var body: some View {
         Form {
-            PaneHeader(pane: .general)
-            Section("Startup") {
-                LaunchAtLogin.Toggle("Open at login")
-            }
             Section {
-                Toggle("Hide icons automatically", isOn: $hideAfterDelay)
+                Toggle("Hide icons again automatically", isOn: $hideAfterDelay)
                 Picker("Hide after", selection: $delay) {
                     ForEach([3, 5, 10, 15, 20, 30], id: \.self) { Text("\($0) seconds").tag(TimeInterval($0)) }
                 }
                 .disabled(!hideAfterDelay)
             } header: {
-                Text("Automatic hiding")
+                Text("After Show All Icons")
             } footer: {
-                Text("The timer restarts whenever you use the menu bar.")
+                Text("The timer restarts whenever you use the menu bar")
             }
         }
     }
 }
 
-private struct MenuBarPane: View {
-    @Default(.iconSize) private var iconSize
-    @Default(.buttonPadding) private var width
-    @Default(.noIconMode) private var hideBoth
-    @Default(.isShortcutSet) private var isShortcutSet
-
+private struct GeneralPane: View {
     var body: some View {
         Form {
-            PaneHeader(pane: .menuBar)
-            Section("Bed icon") {
-                MenuBarPreview(iconSize: CGFloat(iconSize), width: width)
-                LabeledContent("Size") {
-                    SliderWithValue(value: Binding { Double(iconSize) } set: { iconSize = Int($0) }, range: 8...20, step: 1)
-                }
-                LabeledContent("Width") {
-                    SliderWithValue(value: Binding { Double(width) } set: { width = CGFloat($0) }, range: 10...40, step: 5)
-                }
+            Section {
+                LaunchAtLogin.Toggle("Open at login")
             }
-            Section("Behavior") {
-                Toggle(isOn: $hideBoth) {
-                    Text("Hide the bed icon too")
-                    Text(isShortcutSet ? "Bring icons back with your shortcut." : "Needs a shortcut, so you can bring icons back.")
-                }
-                .disabled(!isShortcutSet)
-            }
-        }
-    }
-}
-
-/// A slice of menu bar showing the bed icon at the chosen size, inside a box as wide as its status item.
-private struct MenuBarPreview: View {
-    let iconSize: CGFloat
-    let width: CGFloat
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Spacer()
-            Image(systemName: "bed.double.fill")
-                .font(.system(size: iconSize))
-                .frame(width: width, height: 22)
-                .background(.tint.opacity(0.18), in: .rect(cornerRadius: 5))
-            Group {
-                Image(systemName: "wifi")
-                Image(systemName: "battery.75percent")
-                Image(systemName: "switch.2")
-                Text("Tue 9:41").monospacedDigit()
-            }
-            .foregroundStyle(.secondary)
-        }
-        .font(.system(size: 13))
-        .padding(.horizontal, 12)
-        .frame(height: 32)
-        .background(.bar, in: .rect(cornerRadius: 8))
-        .padding(.vertical, 4)
-        .animation(.snappy(duration: 0.2), value: iconSize)
-        .animation(.snappy(duration: 0.2), value: width)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct SliderWithValue: View {
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let step: Double
-
-    var body: some View {
-        HStack(spacing: 12) {
-            // Rounded here instead of `step:`, which draws a tick mark per step.
-            Slider(value: Binding { value } set: { value = ($0 / step).rounded() * step }, in: range)
-                .frame(width: 200)
-            Text("\(Int(value)) pt")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 40, alignment: .trailing)
-        }
-    }
-}
-
-private struct ShortcutPane: View {
-    var body: some View {
-        Form {
-            PaneHeader(pane: .shortcut)
             Section {
                 // HStack, not LabeledContent: the AppKit recorder has no ideal width, so LabeledContent wraps it.
                 HStack {
-                    Text("Show or hide icons")
+                    Text("Call Bean")
                     Spacer()
                     ShortcutRecorder().frame(width: 160, height: 24)
                 }
             } header: {
                 Text("Keyboard shortcut")
             } footer: {
-                Text("Works everywhere, even when the bed icon is hidden.")
+                Text("Works in any app. Press it again to send him back under the bed.")
+            }
+            Section("About") {
+                LabeledContent("Version") {
+                    Text("\(AppInfo.releaseVersionNumber ?? "?") (\(AppInfo.buildVersionNumber ?? "?"))").monospacedDigit()
+                }
+                LabeledContent("Originally based on", value: "Dozer by Mortennn")
+                LabeledContent("No icon to click? Open UnderTheBed again to get back here") {
+                    Button("Quit") { NSApp.terminate(nil) }
+                }
             }
         }
     }
@@ -293,45 +222,51 @@ private struct ShortcutRecorder: NSViewRepresentable {
     func makeNSView(context: Context) -> MASShortcutView {
         let view = MASShortcutView()
         view.associatedUserDefaultsKey = UserDefaultKeys.Shortcuts.ToggleMenuItems
-        Self.sync(view)
-        view.shortcutValueChange = Self.sync
         return view
     }
 
     func updateNSView(_: MASShortcutView, context: Context) {}
+}
 
-    /// "Hide both icons" needs a shortcut to bring the icons back. Writes only on change, since
-    /// `BedIcons` re-shows its icons whenever this key is written.
-    private static func sync(_ view: MASShortcutView) {
-        let isSet = view.shortcutValue != nil
-        if Defaults[.isShortcutSet] != isSet {
-            Defaults[.isShortcutSet] = isSet
+/// A running app, or one already under the bed.
+private struct AppEntry: Identifiable {
+    enum Kind { case menuBar, app, system }
+    let id: String
+    let name: String
+    let icon: NSImage
+    let kind: Kind
+
+    static func all(hidden: Set<String>) -> [AppEntry] {
+        NativeHiding.candidates(hidden: hidden).map { candidate in
+            let running = NSRunningApplication.runningApplications(withBundleIdentifier: candidate.bundle).first
+            let url = running?.bundleURL ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: candidate.bundle)
+            let kind: Kind = if let url, CandidateFilter.isSystemPath(url.path) {
+                .system
+            } else if running?.activationPolicy == .regular {
+                .app
+            } else {
+                // Agents without a Dock icon, and hidden apps that are not running now.
+                .menuBar
+            }
+            let icon = url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+                ?? NSImage(systemSymbolName: "app.dashed", accessibilityDescription: nil)!
+            return AppEntry(id: candidate.bundle, name: candidate.name, icon: icon, kind: kind)
         }
     }
 }
 
 private struct AppsPane: View {
-    private struct Entry: Identifiable {
-        enum Kind { case menuBar, app, system }
-        let id: String
-        let name: String
-        let icon: NSImage
-        let kind: Kind
-    }
-
     @Default(.hiddenApps) private var hiddenApps
-    @State private var entries: [Entry] = []
+    @State private var entries: [AppEntry] = []
     @State private var query = ""
     @State private var showSystem = false
 
     var body: some View {
         Form {
-            PaneHeader(pane: .apps, detail: "\(hiddenApps.count) hidden. Pick one from the bed menu to open its menu")
-            // In the page, not the toolbar: a toolbar search field appears and disappears as panes switch.
             Section {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search apps", text: $query, prompt: Text("Search apps"))
+                    TextField("Search", text: $query, prompt: Text("Search"))
                         .textFieldStyle(.plain)
                         .labelsHidden()
                     if !query.isEmpty {
@@ -348,24 +283,31 @@ private struct AppsPane: View {
             if !system.isEmpty {
                 Section {
                     // Searching opens the group, so matches inside it are not hidden.
-                    DisclosureGroup("System (\(system.count))", isExpanded: Binding { showSystem || !query.isEmpty } set: { showSystem = $0 }) {
+                    DisclosureGroup(isExpanded: Binding { showSystem || !query.isEmpty } set: { showSystem = $0 }) {
                         ForEach(system) { row($0) }
+                    } label: {
+                        LabeledContent("Parts of macOS", value: systemSummary(system))
                     }
                 } footer: {
-                    Text("Apps without a menu bar icon are listed too. Hiding them does nothing.")
+                    Text("Hidden like the others, but Bean does not list them")
                 }
             }
-            if !query.isEmpty && [Entry.Kind.menuBar, .app, .system].allSatisfy({ shown($0).isEmpty }) {
+            if !query.isEmpty && [AppEntry.Kind.menuBar, .app, .system].allSatisfy({ shown($0).isEmpty }) {
                 Section {
                     Text("No apps match \u{201C}\(query)\u{201D}").foregroundStyle(.secondary)
                 }
             }
         }
-        .onAppear(perform: load)
+        .onAppear { entries = AppEntry.all(hidden: Set(hiddenApps)) }
+    }
+
+    private func systemSummary(_ entries: [AppEntry]) -> String {
+        let count = entries.filter { hiddenApps.contains($0.id) }.count
+        return count == 0 ? "None hidden" : "\(count) hidden"
     }
 
     @ViewBuilder
-    private func section(_ title: String, _ kind: Entry.Kind) -> some View {
+    private func section(_ title: String, _ kind: AppEntry.Kind) -> some View {
         let rows = shown(kind)
         if !rows.isEmpty {
             Section(title) {
@@ -374,8 +316,8 @@ private struct AppsPane: View {
         }
     }
 
-    private func row(_ entry: Entry) -> some View {
-        Toggle(isOn: hiddenBinding(entry.id)) {
+    private func row(_ entry: AppEntry) -> some View {
+        Toggle(isOn: isHidden(entry.id)) {
             Label {
                 Text(entry.name)
             } icon: {
@@ -386,73 +328,16 @@ private struct AppsPane: View {
         .controlSize(.small)
     }
 
-    private func shown(_ kind: Entry.Kind) -> [Entry] {
+    private func shown(_ kind: AppEntry.Kind) -> [AppEntry] {
         entries.filter { $0.kind == kind && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
     }
 
-    private func load() {
-        entries = NativeHiding.candidates(hidden: Set(hiddenApps)).map { candidate in
-            let running = NSRunningApplication.runningApplications(withBundleIdentifier: candidate.bundle).first
-            let url = running?.bundleURL ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: candidate.bundle)
-            let kind: Entry.Kind = if url?.path.hasPrefix("/System/") == true {
-                .system
-            } else if running?.activationPolicy == .regular {
-                .app
-            } else {
-                // Agents without a Dock icon, and hidden apps that are not running now.
-                .menuBar
-            }
-            let icon = url.map { NSWorkspace.shared.icon(forFile: $0.path) }
-                ?? NSImage(systemSymbolName: "app.dashed", accessibilityDescription: nil)!
-            return Entry(id: candidate.bundle, name: candidate.name, icon: icon, kind: kind)
-        }
-    }
-
-    private func hiddenBinding(_ bundle: String) -> Binding<Bool> {
+    private func isHidden(_ bundle: String) -> Binding<Bool> {
         Binding {
             hiddenApps.contains(bundle)
         } set: { hide in
-            var hidden = Set(hiddenApps)
-            if hide {
-                hidden.insert(bundle)
-            } else {
-                hidden.remove(bundle)
-            }
-            hiddenApps = hidden.sorted()
-            NativeHiding.reapply()
+            let others = Set(hiddenApps).subtracting([bundle])
+            hiddenApps = (hide ? others.union([bundle]) : others).sorted()
         }
-    }
-}
-
-private struct AboutPane: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            SymbolTile(symbol: "bed.double.fill", size: 96)
-                .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
-            Text("UnderTheBed")
-                .font(.largeTitle.weight(.semibold))
-                .padding(.top, 20)
-            Text("Version \(AppInfo.releaseVersionNumber ?? "?") (\(AppInfo.buildVersionNumber ?? "?"))")
-                .font(.callout)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-            Text("Keeps menu bar icons out of sight until you need them")
-                .font(.callout)
-                .multilineTextAlignment(.center)
-                .padding(.top, 16)
-            Text("Originally based on Dozer by Mortennn")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-            Button("Quit UnderTheBed") { NSApp.terminate(nil) }
-                .buttonStyle(.glass)
-                .controlSize(.large)
-                .padding(.top, 24)
-        }
-        .padding(40)
-        .frame(width: 400)
-        .glassEffect(in: .rect(cornerRadius: 28))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
