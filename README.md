@@ -3,6 +3,7 @@
 <p align="center"><strong>A cat who keeps your menu bar tidy.</strong><br>A free, open-source menu bar manager for macOS 27.</p>
 <p align="center">
 	<a href="https://github.com/Guuzzeji/UnderTheBed/actions/workflows/ci.yml"><img src="https://github.com/Guuzzeji/UnderTheBed/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+	<a href="https://github.com/Guuzzeji/UnderTheBed/actions/workflows/nightly.yml"><img src="https://github.com/Guuzzeji/UnderTheBed/actions/workflows/nightly.yml/badge.svg" alt="Nightly build status"></a>
 	<img src="https://img.shields.io/badge/macOS-27%2B-lightgrey.svg" alt="Requires macOS 27 or later">
 	<img src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-orange.svg" alt="Written in Swift with SwiftUI and AppKit">
 	<a href="LICENSE"><img src="https://img.shields.io/badge/License-MPL%202.0-blue.svg" alt="License: MPL 2.0"></a>
@@ -27,7 +28,13 @@ Bean lives under the bed, and the bed is the notch at the top of your screen. He
 
 ## Install
 
-There is no prebuilt download yet. Build it from source with Xcode and [Homebrew](https://brew.sh):
+You need a Mac with macOS 27.
+
+1. Download `UnderTheBed.zip` from [Releases](https://github.com/Guuzzeji/UnderTheBed/releases). The [nightly](https://github.com/Guuzzeji/UnderTheBed/releases/tag/nightly) is rebuilt every day from the newest changes and may be broken.
+2. Unzip it and move the app to Applications.
+3. Open it. The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+
+Or build it yourself with Xcode and [Homebrew](https://brew.sh):
 
 ```shell
 git clone https://github.com/Guuzzeji/UnderTheBed.git
