@@ -48,11 +48,16 @@ jobs:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
       - run: xcodegen
+      # Before CodeQL starts watching: fetching the packages took 8 minutes while watched.
+      # Derived data goes outside the checkout, so packages don't raise alerts here.
+      - name: Fetch packages
+        run: >
+          xcodebuild -resolvePackageDependencies -project UnderTheBed.xcodeproj -scheme UnderTheBed
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
       - uses: github/codeql-action/init@v4
         with:
           languages: swift
           build-mode: manual
-      # Derived data goes outside the checkout, so packages don't raise alerts here.
       - name: Build
         run: >
           xcodebuild build -project UnderTheBed.xcodeproj -scheme UnderTheBed -configuration Debug
