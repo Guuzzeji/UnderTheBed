@@ -14,7 +14,7 @@ make clean      # remove build/ and the generated project
 ```
 - `project.yml` (XcodeGen) is the source of truth. `UnderTheBed.xcodeproj` is generated and git-ignored: never edit it.
 - Derived data, products and SPM checkouts live in `build/`.
-- Verify changes with `make test` and `make`, then `make install` and ask the user to check the app.
+- Verify changes with `make test` and `make`, then `make install`, check the app yourself as the `install-app` skill says, and report what was not tested.
 - Signing is ad hoc unless git-ignored `Configs/Signing.local.xcconfig` sets a Developer ID (skill: connect-developer-id). Never commit signing details.
 - xcodebuild prints DVTCoreDevice / CoreSimulator plug-in errors on this machine. They are Xcode noise, not build failures. The 4 `-Wundeclared-selector` warnings in `MenuBarRestriction.m` are expected (private API).
 
