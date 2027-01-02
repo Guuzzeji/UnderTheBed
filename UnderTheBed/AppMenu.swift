@@ -61,6 +61,11 @@ final class AppMenu: NSObject, NSMenuDelegate {
 
     @objc private func openApp(_ sender: NSMenuItem) {
         guard let bundle = sender.representedObject as? String else { return }
+        Self.open(bundle)
+    }
+
+    /// Opens a hidden app's menu, or launches the app when it is off.
+    static func open(_ bundle: String) {
         // Not running now: launch it instead of pressing an icon that is not in the bar yet.
         if NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first == nil {
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return }
@@ -69,15 +74,15 @@ final class AppMenu: NSObject, NSMenuDelegate {
             return
         }
         guard NativeHiding.isHiding else {
-            Self.press(bundle)
+            press(bundle)
             return
         }
         NativeHiding.revealed = bundle
         NativeHiding.reapply {
             // ponytail: fixed 0.2 s for the icon to lay out; poll for the AX item if it flakes.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                Self.press(bundle)
-                Self.hideWhenDone()
+                press(bundle)
+                hideWhenDone()
             }
         }
     }
@@ -144,5 +149,20 @@ final class AppMenu: NSObject, NSMenuDelegate {
             NativeHiding.revealed = nil
             NativeHiding.reapply()
         }
+    }
+}
+
+extension BeanApp {
+    /// The apps on Bean's box. Apple's background helpers stay hidden but are left out: they have no menu to open.
+    static func hidden() -> [BeanApp] {
+        Defaults[.hiddenApps].compactMap { bundle in
+            let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
+            let url = running?.bundleURL ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
+            // An uninstalled app can't be opened or started.
+            guard let url, !CandidateFilter.isSystemPath(url.path) else { return nil }
+            return BeanApp(id: bundle, name: running?.localizedName ?? url.deletingPathExtension().lastPathComponent,
+                           icon: NSWorkspace.shared.icon(forFile: url.path), isRunning: running != nil)
+        }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 }

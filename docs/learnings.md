@@ -11,6 +11,7 @@
 - **Menu bar height is not fixed.** It is 24 to 37 pt depending on the display and notch. Detect an open menu by its pop-up menu window level, not by a height.
 
 ## AppKit / SwiftUI
+- **`onHover` stays silent in a panel that never becomes key.** `BeanNotch` compares the pointer with the reported frames instead. Clicks need `acceptsFirstMouse`.
 - **Agent apps (`LSUIElement`) get no SwiftUI `Settings` scene.** Host the settings view in an `NSWindow` via `NSHostingController`.
 - **`Slider(step:)` draws a tick mark per step.** Round the value in the binding instead.
 - **`LabeledContent` wraps `MASShortcutView`.** The AppKit recorder has no ideal width; use an `HStack` with a fixed frame.

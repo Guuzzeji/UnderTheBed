@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Hidden apps are reached through the bed menu, so start hidden.
         BedIcons.shared.hide()
+        BeanNotch.shared.start()
     }
 
     // Show all icons when UnderTheBed is opened again from Finder etc.
