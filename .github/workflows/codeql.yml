@@ -1,0 +1,63 @@
+# CodeQL security scan of the Swift code and the workflows: every push to master, every pull request, and weekly.
+# GitHub's default setup must stay off. It can't build this project (the Xcode project is generated, not
+# checked in), and while it is on GitHub rejects the results of this workflow.
+name: CodeQL
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: &unbuilt
+      - 'docs/**'
+      - '.claude/**'
+      - '.github/pull_request_template.md'
+      - '*.md'
+  pull_request:
+    paths-ignore: *unbuilt
+  schedule:
+    - cron: '23 14 * * 1'
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  actions:
+    name: Workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: actions
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:actions
+
+  # CodeQL can't watch a build made by Xcode 27 or on macOS 27, and reads Swift up to 6.3. So this builds with
+  # Xcode 26, for macOS 26, only to be scanned. ponytail: the first use of a macOS 27-only API breaks this
+  # build; put it behind `#if compiler(>=6.4)`, or move to xcode-27 once CodeQL supports it.
+  swift:
+    name: Swift
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: xcodegen
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: swift
+          build-mode: manual
+      # Derived data goes outside the checkout, so packages don't raise alerts here.
+      - name: Build
+        run: >
+          xcodebuild build -project UnderTheBed.xcodeproj -scheme UnderTheBed -configuration Debug
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          MACOSX_DEPLOYMENT_TARGET=26.0 CODE_SIGNING_ALLOWED=NO
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:swift
