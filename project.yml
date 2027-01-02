@@ -48,6 +48,7 @@ targets:
       - UnderTheBed/ReleaseLookup.swift
     settings:
       base:
+        GENERATE_INFOPLIST_FILE: true
         SWIFT_VERSION: 5
         SWIFT_STRICT_CONCURRENCY: minimal
     dependencies:
