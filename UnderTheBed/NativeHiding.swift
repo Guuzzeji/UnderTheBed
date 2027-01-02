@@ -26,6 +26,9 @@ enum NativeHiding {
         !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.screencaptureui").isEmpty
     }
 
+    /// The user turned the icons off in System Settings instead, which leaves Live Activities alone.
+    private static var isPaused: Bool { isRecorderOpen || Defaults[.macOSHidesIcons] }
+
     /// Hides the apps in `Defaults[.hiddenApps]`, or shows everything when `hidden` is false.
     /// `completion` runs once macOS has answered.
     static func apply(hidden: Bool, completion: (() -> Void)? = nil) {
@@ -36,7 +39,7 @@ enum NativeHiding {
             return
         }
         observeLaunches()
-        guard !isRecorderOpen else {
+        guard !isPaused else {
             release()
             completion?()
             return
@@ -58,7 +61,7 @@ enum NativeHiding {
                 return
             }
             // Shown again while macOS was still answering.
-            guard hiding, !isRecorderOpen, let newAssertion else {
+            guard hiding, !isPaused, let newAssertion else {
                 newAssertion.map(UTBMenuBarRestrictionInvalidate)
                 return
             }

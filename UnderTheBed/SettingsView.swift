@@ -167,23 +167,64 @@ private struct BedHeader: View {
 }
 
 private struct HidingPane: View {
+    @Default(.macOSHidesIcons) private var macOSHides
     @Default(.hideAfterDelayEnabled) private var hideAfterDelay
     @Default(.hideAfterDelay) private var delay
+    private static let menuBarSettings = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")!
 
     var body: some View {
         Form {
-            Section {
-                Toggle("Hide icons again automatically", isOn: $hideAfterDelay)
-                Picker("Hide after", selection: $delay) {
-                    ForEach([3, 5, 10, 15, 20, 30], id: \.self) { Text("\($0) seconds").tag(TimeInterval($0)) }
+            Section("Who hides the icons") {
+                choice("Bean", isOn: !macOSHides, detail: """
+                    Hides the apps in his box and can open their menus. Timers and other live items in the menu bar \
+                    are hidden too. All icons show while you record the screen.
+                    """) { macOSHides = false }
+                choice("macOS", isOn: macOSHides, detail: """
+                    You turn icons off in System Settings, and nothing else is hidden. Bean still shows what is \
+                    running and can start and restart apps, but can't open the menu of an icon that is off.
+                    """) { macOSHides = true }
+                if macOSHides {
+                    LabeledContent("Turn off each app in the Menu Bar list") {
+                        Button("Open System Settings…") { NSWorkspace.shared.open(Self.menuBarSettings) }
+                    }
                 }
-                .disabled(!hideAfterDelay)
-            } header: {
-                Text("After Show All Icons")
-            } footer: {
-                Text("The timer restarts whenever you use the menu bar")
+            }
+            if !macOSHides {
+                Section {
+                    Toggle("Hide icons again automatically", isOn: $hideAfterDelay)
+                    Picker("Hide after", selection: $delay) {
+                        ForEach([3, 5, 10, 15, 20, 30], id: \.self) { Text("\($0) seconds").tag(TimeInterval($0)) }
+                    }
+                    .disabled(!hideAfterDelay)
+                } header: {
+                    Text("After Show All Icons")
+                } footer: {
+                    Text("The timer restarts whenever you use the menu bar")
+                }
             }
         }
+    }
+
+    private func choice(_ title: String, isOn: Bool, detail: String, pick: @escaping () -> Void) -> some View {
+        Button(action: pick) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 16))
+                    .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 4)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

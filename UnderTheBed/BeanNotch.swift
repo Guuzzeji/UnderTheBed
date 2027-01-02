@@ -136,6 +136,7 @@ final class BeanNotch {
 
     private func refresh() {
         model.isHiding = NativeHiding.isHiding
+        model.macOSHides = Defaults[.macOSHidesIcons]
         model.apps = BeanApp.hidden()
     }
 
