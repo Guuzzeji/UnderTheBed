@@ -1,3 +1,0 @@
-description: This Mac. Rust wraps every run in sandbox-exec. The sandbox rules are in Rust, not here.
-platform:
-  os: macos
