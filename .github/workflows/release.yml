@@ -2,7 +2,8 @@
 # By hand only: Actions > Release > Run workflow. Merging a PR releases nothing; its changes wait under
 # "Unreleased" in the changelog until the next run, which turns that section into the new version.
 # Bump "auto" takes the biggest box ticked under "Release" among PRs merged since the last tag; if none
-# ticked one, nothing is released. A chosen bump overrides it.
+# ticked one, nothing is released. With no v* tag yet, "auto" means minor, so the first release is 0.1.0:
+# most PRs before it had no boxes. A chosen bump overrides it.
 # The version commit and tag are pushed only after the app built and passed the tests.
 name: Release
 
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Version bump (auto = biggest box ticked in PRs merged since the last release)
+        description: Version bump (auto = biggest box ticked in PRs merged since the last release; minor for the first one)
         type: choice
         options: [auto, patch, minor, major]
         default: auto
@@ -40,9 +41,11 @@ jobs:
           BUMP: ${{ inputs.bump }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$BUMP" = auto ]; then
-            last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null) ||
-              { echo "::error::No release yet, so choose patch, minor or major"; exit 1; }
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          if [ "$BUMP" = auto ] && [ -z "$last" ]; then
+            echo "::notice::No release yet, so auto means minor"
+            BUMP=minor
+          elif [ "$BUMP" = auto ]; then
             since=$(git log -1 --format=%cI "$last")
             bodies=$(gh pr list --state merged --base master --search "merged:>$since" --limit 200 --json body --jq '.[].body')
             boxes=$(tr -d '\r' <<< "$bodies" | grep -oiE '^[[:space:]]*- \[x\] (major|minor|patch)' | tr A-Z a-z || true)
