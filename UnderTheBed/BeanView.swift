@@ -283,9 +283,15 @@ struct UnderBedLight: View {
 /// The box Bean sleeps on.
 struct CardboardBox: View {
     static let ink = Color(red: 0.20, green: 0.13, blue: 0.08)
+    /// Cardboard, dark enough for a white switch knob on it.
+    static let accent = Color(red: 0.69, green: 0.46, blue: 0.27)
+    /// The bottom corners.
+    var cornerRadius: CGFloat = 15
+    private var lip: CGFloat { min(cornerRadius, 3) }
 
     var body: some View {
-        UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 15, bottomTrailingRadius: 15, topTrailingRadius: 3)
+        UnevenRoundedRectangle(topLeadingRadius: lip, bottomLeadingRadius: cornerRadius,
+                               bottomTrailingRadius: cornerRadius, topTrailingRadius: lip)
             .fill(Color(red: 0.76, green: 0.58, blue: 0.40))
             .overlay(alignment: .top) {
                 // The lid's lip.
@@ -293,7 +299,7 @@ struct CardboardBox: View {
                     Color(red: 0.83, green: 0.66, blue: 0.48).frame(height: 15)
                     Color(red: 0.60, green: 0.44, blue: 0.29).frame(height: 1)
                 }
-                .clipShape(.rect(topLeadingRadius: 3, topTrailingRadius: 3))
+                .clipShape(.rect(topLeadingRadius: lip, topTrailingRadius: lip))
             }
     }
 }
