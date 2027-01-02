@@ -26,6 +26,7 @@
 
 ## CI
 - **GitHub's macOS 27 runner is called `xcode-27`,** not `macos-27`. It has no xcodegen or swiftlint, so the workflows install them.
+- **GitHub turns schedules off after 60 days without repository activity.** If the nightly stops, enable it again on the Actions page.
 
 ## Screenshots
 - **The macOS 27 menu bar is see-through.** Any crop of it shows whatever is behind it, so check every frame before publishing.
