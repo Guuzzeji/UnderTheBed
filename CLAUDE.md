@@ -38,10 +38,3 @@ macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other 
 Record non-obvious findings in `docs/learnings.md` (one short entry each). Longer write-ups, plans and reviews go in `docs/notes/YYYY-MM-DD-topic.md`. Read `docs/learnings.md` before touching menu bar hiding.
 
 Project skills in `.claude/skills/`: `install-app` (after code changes), `update-learnings` (end of a task that taught something), `update-readme` (after user-visible changes), `connect-developer-id` (signing).
-
-## Factory workers
-- Factory workers never commit, push, or rewrite git history. The factory commits.
-- Factory workers never run `make install`, `make run`, `make release`, `make open`, `brew bundle`, or the `install-app` / `connect-developer-id` skills, and never start UnderTheBed or write to `/Applications`. Nobody is there to look at the app.
-- Factory workers have no internet: do not add SPM packages, `brew` entries, or anything else that needs a download. Use only what `project.yml` and `Brewfile` already list.
-- Whether hiding actually works, or how the menu bar looks, can only be judged by the owner on a real macOS 27 desktop. Do not claim it works because a build passed.
-- A worker's checks must stay hermetic: nothing that needs the user's Accessibility permission, a login session, or the user's own `Defaults` values.
