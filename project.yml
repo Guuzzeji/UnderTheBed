@@ -46,6 +46,8 @@ targets:
       - UnderTheBed/Constants.swift
       - UnderTheBed/CandidateFilter.swift
       - UnderTheBed/ReleaseLookup.swift
+      - UnderTheBed/NotchFrame.swift
+      - UnderTheBed/BeanCat.swift
     settings:
       base:
         SWIFT_VERSION: 5

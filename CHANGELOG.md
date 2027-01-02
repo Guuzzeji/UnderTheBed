@@ -3,6 +3,7 @@
 ## UnderTheBed
 Originally based on Dozer 4.2.0.
 * macOS 27: hides chosen apps through the system menu bar allow-list, since the old wide-icon trick no longer works there. The bed icon opens a menu of hidden apps.
+* Bean, a cat, lives in the notch. Point at the top center of any screen to see which hidden apps are running, and start, open or restart them. Screens without a notch get a drawn one.
 * The stop button of a screen recording is no longer hidden.
 * Apps whose icon belongs to a helper inside them, such as Docker, now hide too.
 * Settings rebuilt in SwiftUI, with a Hidden Apps pane and a live icon preview.
