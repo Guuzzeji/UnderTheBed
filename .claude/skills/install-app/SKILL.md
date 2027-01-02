@@ -1,6 +1,6 @@
 ---
 name: install-app
-description: Build a Release copy of UnderTheBed, replace /Applications/UnderTheBed.app with it, and relaunch it. Use after any code change that should be tried in the real app, or when the user says "install", "deploy locally", "update the app", "try it" or "run the new build".
+description: Build a Release copy of UnderTheBed, replace /Applications/UnderTheBed.app with it, relaunch it, and test or drive the app. Use after any code change that should be tried in the real app, or when the user says "install", "deploy locally", "update the app", "try it" or "run the new build".
 ---
 
 # Install UnderTheBed into /Applications
@@ -25,7 +25,15 @@ pgrep -lx UnderTheBed
 ps -o comm= -p "$(pgrep -x UnderTheBed)"   # expect /Applications/UnderTheBed.app/...
 plutil -p /Applications/UnderTheBed.app/Contents/Info.plist | grep -E 'CFBundle(ShortVersionString|Version)"'
 ```
-Then ask the user to check by hand what changed: Bean (point at the top center of the screen), his box of apps, and the Settings window (open UnderTheBed again).
+
+## Try it before handing over
+Try what changed yourself. Do not leave the first test to the user.
+- Bean and his box of apps: rest the pointer at the top center of the screen, then click. Settings: open UnderTheBed again.
+- Capture only that window: `screencapture -x -o -l <window number>`. If anything moves, record it and check the frames.
+- Start the app with `open`, never its binary from the shell: that borrows the terminal's Accessibility permission and hides a missing one.
+- Use a throwaway app for restart tests. Put settings and the pointer back afterwards.
+
+Then tell the user what you tested and what you did not.
 
 ## Permissions after reinstalling
 With the default ad hoc signing, every build has a new code signature, so macOS forgets the Accessibility permission. Tell the user to turn UnderTheBed off and on again in System Settings → Privacy & Security → Accessibility if clicking an app in Bean's box no longer opens its menu. Signing with a Developer ID (the `connect-developer-id` skill) keeps the permission across builds.
