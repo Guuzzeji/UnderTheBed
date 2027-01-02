@@ -1,0 +1,48 @@
+# Every day at 8pm Pacific: builds master and publishes it as the "nightly" pre-release:
+# https://github.com/Guuzzeji/BeanUnderTheBed/releases/tag/nightly
+# One rolling tag, replaced each night, so the download link never changes. A pre-release never becomes
+# "Latest". The old nightly is deleted only after the new build passed the tests.
+# GitHub may start it a few minutes late, and turns schedules off after 60 days without repository activity.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '0 20 * * *'
+      timezone: 'America/Los_Angeles'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  nightly:
+    name: Build and publish the nightly
+    if: github.ref == 'refs/heads/master'
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - run: make test
+      - run: make release
+      - name: Replace the nightly pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: America/Los_Angeles
+        run: |
+          {
+            echo "Test build of the newest changes ($GITHUB_SHA). It may be broken. Normal releases are [here](https://github.com/$GITHUB_REPOSITORY/releases)."
+            echo
+            echo "Needs macOS 27. The app is not notarized, so macOS blocks it the first time: open it once, then choose **Open Anyway** in System Settings > Privacy & Security."
+            echo
+            echo "## Changes since the last release"
+            awk '/^## \[Unreleased\]/{f=1;next} /^## /{f=0} f' CHANGELOG.md
+          } > "$RUNNER_TEMP/notes.md"
+          if gh release view nightly >/dev/null 2>&1; then gh release delete nightly --cleanup-tag --yes; fi
+          gh release create nightly build/BeanUnderTheBed.zip --prerelease --target "$GITHUB_SHA" \
+            --title "Nightly $(date +%F) (${GITHUB_SHA::7})" --notes-file "$RUNNER_TEMP/notes.md"

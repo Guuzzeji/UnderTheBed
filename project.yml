@@ -1,4 +1,4 @@
-name: UnderTheBed
+name: BeanUnderTheBed
 options:
   usesTabs: false
   tabWidth: 4
@@ -14,7 +14,7 @@ packages:
     url: https://github.com/sindresorhus/LaunchAtLogin-Modern
     from: 1.1.0
 targets:
-  UnderTheBed:
+  BeanUnderTheBed:
     type: application
     platform: macOS
     deploymentTarget: "27.0"
@@ -22,13 +22,13 @@ targets:
       Debug: Configs/Signing.xcconfig
       Release: Configs/Signing.xcconfig
     sources:
-      - UnderTheBed
+      - BeanUnderTheBed
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.guuzzeji.UnderTheBed
         SWIFT_VERSION: 5
         SWIFT_STRICT_CONCURRENCY: minimal
-        SWIFT_OBJC_BRIDGING_HEADER: UnderTheBed/Other/bridging-header.h
+        SWIFT_OBJC_BRIDGING_HEADER: BeanUnderTheBed/Other/bridging-header.h
         ENABLE_HARDENED_RUNTIME: true
         VERSIONING_SYSTEM: apple-generic
         CURRENT_PROJECT_VERSION: 30
@@ -37,17 +37,17 @@ targets:
       - package: LaunchAtLogin
       - package: Defaults
       - package: MASShortcut
-  UnderTheBedTests:
+  BeanUnderTheBedTests:
     type: bundle.unit-test
     platform: macOS
     deploymentTarget: "27.0"
     sources:
-      - UnderTheBedTests
-      - UnderTheBed/Constants.swift
-      - UnderTheBed/CandidateFilter.swift
-      - UnderTheBed/ReleaseLookup.swift
-      - UnderTheBed/NotchFrame.swift
-      - UnderTheBed/BeanCat.swift
+      - BeanUnderTheBedTests
+      - BeanUnderTheBed/Constants.swift
+      - BeanUnderTheBed/CandidateFilter.swift
+      - BeanUnderTheBed/ReleaseLookup.swift
+      - BeanUnderTheBed/NotchFrame.swift
+      - BeanUnderTheBed/BeanCat.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: true
@@ -56,11 +56,11 @@ targets:
     dependencies:
       - package: Defaults
 schemes:
-  UnderTheBed:
+  BeanUnderTheBed:
     build:
       targets:
-        UnderTheBed: all
-        UnderTheBedTests: [test]
+        BeanUnderTheBed: all
+        BeanUnderTheBedTests: [test]
     test:
       targets:
-        - UnderTheBedTests
+        - BeanUnderTheBedTests

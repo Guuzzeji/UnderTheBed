@@ -10,7 +10,7 @@ import Foundation
 enum ReleaseLookup {
     /// GitHub answers 404 for a repository with no published release, and any other non-200
     /// (rate limit, offline, ...) means the same thing here: nothing newer.
-    static let apiURL = URL(string: "https://api.github.com/repos/Guuzzeji/UnderTheBed/releases/latest")!
+    static let apiURL = URL(string: "https://api.github.com/repos/Guuzzeji/BeanUnderTheBed/releases/latest")!
 
     /// A release newer than the running app, with the zip to hand to whoever installs it.
     struct Release: Equatable {
@@ -18,8 +18,8 @@ enum ReleaseLookup {
         let zipURL: URL?
     }
 
-    /// The asset `gh release create build/UnderTheBed.zip` attaches to a release.
-    private static let zipAssetName = "UnderTheBed.zip"
+    /// The asset `gh release create build/BeanUnderTheBed.zip` attaches to a release.
+    private static let zipAssetName = "BeanUnderTheBed.zip"
 
     /// The newer release in a GitHub `releases/latest` answer, or nil when there is nothing to install.
     static func newer(fromResponseBody body: Data, statusCode: Int, current: String) -> Release? {

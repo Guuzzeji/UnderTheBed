@@ -1,7 +1,7 @@
-PROJECT = UnderTheBed.xcodeproj
+PROJECT = BeanUnderTheBed.xcodeproj
 CONFIG ?= Debug
-APP = build/Build/Products/$(CONFIG)/UnderTheBed.app
-XCODEBUILD = xcodebuild -project $(PROJECT) -scheme UnderTheBed -derivedDataPath build -quiet
+APP = build/Build/Products/$(CONFIG)/BeanUnderTheBed.app
+XCODEBUILD = xcodebuild -project $(PROJECT) -scheme BeanUnderTheBed -derivedDataPath build -quiet
 
 # Build the app (Debug by default; `make build CONFIG=Release` for Release).
 build: $(PROJECT)
@@ -11,23 +11,27 @@ build: $(PROJECT)
 run: build quit
 	open $(APP)
 
-# Release build, replaces /Applications/UnderTheBed.app and relaunches it.
+# Release build, replaces /Applications/BeanUnderTheBed.app and relaunches it.
 install:
 	$(MAKE) build CONFIG=Release
 	$(MAKE) quit
-	rm -rf /Applications/UnderTheBed.app
-	ditto build/Build/Products/Release/UnderTheBed.app /Applications/UnderTheBed.app
-	open /Applications/UnderTheBed.app
+	rm -rf /Applications/BeanUnderTheBed.app
+	ditto build/Build/Products/Release/BeanUnderTheBed.app /Applications/BeanUnderTheBed.app
+	open /Applications/BeanUnderTheBed.app
 
-# Quit UnderTheBed and wait until it has exited, so `open` starts a new copy.
+# Quit BeanUnderTheBed and wait until it has exited, so `open` starts a new copy.
 quit:
-	-pkill -x UnderTheBed
-	while pgrep -x UnderTheBed >/dev/null; do sleep 0.2; done
+	-pkill -x BeanUnderTheBed
+	while pgrep -x BeanUnderTheBed >/dev/null; do sleep 0.2; done
 
-# Release build, zipped to build/UnderTheBed.zip.
+# Release build, zipped to build/BeanUnderTheBed.zip.
 release:
 	$(MAKE) build CONFIG=Release
-	ditto -c -k --keepParent build/Build/Products/Release/UnderTheBed.app build/UnderTheBed.zip
+	ditto -c -k --keepParent build/Build/Products/Release/BeanUnderTheBed.app build/BeanUnderTheBed.zip
+
+# Run the unit tests.
+test: $(PROJECT)
+	$(XCODEBUILD) test
 
 # Open the project in Xcode.
 open: $(PROJECT)
@@ -47,4 +51,4 @@ clean:
 $(PROJECT): project.yml
 	xcodegen
 
-.PHONY: build run install quit release open lint setup clean
+.PHONY: build run install quit release test open lint setup clean

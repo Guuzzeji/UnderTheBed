@@ -1,6 +1,6 @@
 build/
 .build/
-UnderTheBed.xcodeproj/
+BeanUnderTheBed.xcodeproj/
 .DS_Store
 
 # Personal signing settings and certificates

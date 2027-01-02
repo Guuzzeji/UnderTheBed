@@ -1,0 +1,39 @@
+# Every push to master and every pull request: lint, unit tests, and a Release build kept as an artifact.
+# Nightly builds are in nightly.yml, versioned releases in release.yml.
+name: CI
+
+# Changes only to files no build or test reads are skipped.
+on:
+  push:
+    branches: [master]
+    paths-ignore: &unbuilt
+      - 'docs/**'
+      - '.claude/**'
+      - '.github/pull_request_template.md'
+      - '*.md'
+  pull_request:
+    paths-ignore: *unbuilt
+
+# A new push stops the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Lint, test and build
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install xcodegen and swiftlint
+        run: make setup
+      - run: make lint
+      - run: make test
+      - run: make release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BeanUnderTheBed
+          path: build/BeanUnderTheBed.zip

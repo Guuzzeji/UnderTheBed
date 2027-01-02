@@ -1,4 +1,4 @@
-# UnderTheBed
+# BeanUnderTheBed
 
 macOS menu bar app that hides other apps' menu bar icons. Originally based on Dozer. Swift + one Objective-C shim, AppKit with a SwiftUI settings window. Requires macOS 27.
 
@@ -6,18 +6,19 @@ macOS menu bar app that hides other apps' menu bar icons. Originally based on Do
 ```shell
 make            # build Debug (generates the Xcode project if project.yml changed)
 make run        # quit running copy, build Debug, launch it from build/
-make install    # Release build into /Applications/UnderTheBed.app, relaunch (skill: install-app)
-make release    # Release build, zipped to build/UnderTheBed.zip
+make install    # Release build into /Applications/BeanUnderTheBed.app, relaunch (skill: install-app)
+make release    # Release build, zipped to build/BeanUnderTheBed.zip
+make test       # unit tests
 make lint       # swiftlint
 make clean      # remove build/ and the generated project
 ```
-- `project.yml` (XcodeGen) is the source of truth. `UnderTheBed.xcodeproj` is generated and git-ignored: never edit it.
+- `project.yml` (XcodeGen) is the source of truth. `BeanUnderTheBed.xcodeproj` is generated and git-ignored: never edit it.
 - Derived data, products and SPM checkouts live in `build/`.
-- Unit tests: `xcodebuild -project UnderTheBed.xcodeproj -scheme UnderTheBed -derivedDataPath build -quiet test`. Verify changes with the tests and `make`, then `make install` and ask the user to check the app.
+- Verify changes with `make test` and `make`, then `make install` and ask the user to check the app.
 - Signing is ad hoc unless git-ignored `Configs/Signing.local.xcconfig` sets a Developer ID (skill: connect-developer-id). Never commit signing details.
 - xcodebuild prints DVTCoreDevice / CoreSimulator plug-in errors on this machine. They are Xcode noise, not build failures. The 4 `-Wundeclared-selector` warnings in `MenuBarRestriction.m` are expected (private API).
 
-## Layout (`UnderTheBed/`)
+## Layout (`BeanUnderTheBed/`)
 - `AppDelegate.swift`, `Other/main.swift`: startup; binds the MASShortcut toggle.
 - `HiddenIcons.swift`: singleton for show/hide/toggle and the auto-hide timers; observes the `Defaults` keys that settings write.
 - `BeanNotch.swift`: Bean's window: pointer and shortcut, where it opens (`NotchFrame.swift`), restarting apps. `BeanView.swift` is what it shows.
@@ -31,10 +32,17 @@ make clean      # remove build/ and the generated project
 macOS 27 ignores the old Dozer trick (a 10,000 pt status item that pushes other items off screen). `NativeHiding` instead gives macOS an allow-list: every running app except the hidden ones. There is no status item: Bean's notch lists the hidden apps. With `macOSHidesIcons` on, the user hides icons in System Settings and `NativeHiding` does nothing. macOS 26 support was removed on purpose; don't add OS version checks back.
 
 ## Rules
-- Bundle id is `com.guuzzeji.UnderTheBed`. Renaming a `Defaults` key string resets that setting for existing users.
+- Bundle id is `com.guuzzeji.UnderTheBed`, from before the app was renamed. Keep it: changing it resets every user's settings and permissions. Renaming a `Defaults` key string resets that setting for existing users.
 - New source files start with the MPL 2.0 header used in every existing file.
 - `ponytail:` comments mark known, deliberate shortcuts and their limit.
 - Dependencies are SPM packages in `project.yml`: Defaults, LaunchAtLogin-Modern, MASShortcut (pinned to a revision).
+
+## CI and releases (`.github/workflows/`)
+- `ci.yml`: lint, tests and a Release build on every push to `master` and every pull request.
+- `pr.yml`: a pull request ticks exactly one Release box in its body, and adds to `## [Unreleased]` in `CHANGELOG.md` unless the box is "none".
+- `nightly.yml`: every day at 8pm Pacific, replaces the `nightly` pre-release.
+- `release.yml`: run by hand. Bumps `MARKETING_VERSION` in `project.yml`, turns "Unreleased" into the new version, tags it and publishes the zip. Never bump the version yourself.
+- All of them attach `BeanUnderTheBed.zip`. `ReleaseLookup.swift` looks for that exact name.
 
 ## Notes and learnings
 Record non-obvious findings in `docs/learnings.md` (one short entry each). Longer write-ups, plans and reviews go in `docs/notes/YYYY-MM-DD-topic.md`. Read `docs/learnings.md` before touching menu bar hiding.

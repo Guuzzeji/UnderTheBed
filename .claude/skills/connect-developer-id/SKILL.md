@@ -1,6 +1,6 @@
 ---
 name: connect-developer-id
-description: Set up this repo to sign UnderTheBed with a person's own Apple Developer ID instead of ad hoc signing, without committing their signing details. Use when the user says "connect developer id", "sign the app", "use my Apple developer account", "set up code signing", or wants the Accessibility permission to survive rebuilds.
+description: Set up this repo to sign BeanUnderTheBed with a person's own Apple Developer ID instead of ad hoc signing, without committing their signing details. Use when the user says "connect developer id", "sign the app", "use my Apple developer account", "set up code signing", or wants the Accessibility permission to survive rebuilds.
 ---
 
 # Connect a Developer ID and sign the app
@@ -31,7 +31,7 @@ Never put the Team ID or identity in `project.yml`, `Configs/Signing.xcconfig`, 
 ## 3. Build and check the signature
 ```shell
 make clean && make release
-codesign -dv --verbose=2 build/Build/Products/Release/UnderTheBed.app 2>&1 | grep -E 'Authority|TeamIdentifier|flags|Timestamp'
+codesign -dv --verbose=2 build/Build/Products/Release/BeanUnderTheBed.app 2>&1 | grep -E 'Authority|TeamIdentifier|flags|Timestamp'
 ```
 Expect `Authority=Developer ID Application: …`, the right `TeamIdentifier`, `flags=…(runtime)`, and a `Timestamp`. The hardened runtime is now active; with ad hoc signing it was turned off.
 

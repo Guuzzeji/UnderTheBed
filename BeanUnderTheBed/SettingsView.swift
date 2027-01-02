@@ -28,7 +28,7 @@ final class SettingsWindow {
             // The bed reaches up to the window's top edge, behind the window buttons.
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
-            window.title = "UnderTheBed Settings"
+            window.title = "BeanUnderTheBed Settings"
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 560, height: 680))
             window.center()
@@ -251,7 +251,7 @@ private struct GeneralPane: View {
                     Text("\(AppInfo.releaseVersionNumber ?? "?") (\(AppInfo.buildVersionNumber ?? "?"))").monospacedDigit()
                 }
                 LabeledContent("Originally based on", value: "Dozer by Mortennn")
-                LabeledContent("No icon to click? Open UnderTheBed again to get back here") {
+                LabeledContent("No icon to click? Open BeanUnderTheBed again to get back here") {
                     Button("Quit") { NSApp.terminate(nil) }
                 }
             }

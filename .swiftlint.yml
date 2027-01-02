@@ -1,5 +1,5 @@
 included:
-  - UnderTheBed
+  - BeanUnderTheBed
 identifier_name:
   min_length: 2
   max_length: 100

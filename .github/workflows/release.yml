@@ -1,42 +1,97 @@
+# Releases a new version on GitHub, with its changelog section as notes.
+# By hand only: Actions > Release > Run workflow. Merging a PR releases nothing; its changes wait under
+# "Unreleased" in the changelog until the next run, which turns that section into the new version.
+# Bump "auto" takes the biggest box ticked under "Release" among PRs merged since the last tag; if none
+# ticked one, nothing is released. A chosen bump overrides it.
+# The version commit and tag are pushed only after the app built and passed the tests.
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
-  schedule:
-    - cron: '0 8 * * *'
+    inputs:
+      bump:
+        description: Version bump (auto = biggest box ticked in PRs merged since the last release)
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
 
 jobs:
   release:
+    name: Version, build and publish
     runs-on: xcode-27
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Version and changelog
+        id: version
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$BUMP" = auto ]; then
+            last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null) ||
+              { echo "::error::No release yet, so choose patch, minor or major"; exit 1; }
+            since=$(git log -1 --format=%cI "$last")
+            bodies=$(gh pr list --state merged --base master --search "merged:>$since" --limit 200 --json body --jq '.[].body')
+            boxes=$(tr -d '\r' <<< "$bodies" | grep -oiE '^[[:space:]]*- \[x\] (major|minor|patch)' | tr A-Z a-z || true)
+            case "$boxes" in
+              *major*) BUMP=major ;;
+              *minor*) BUMP=minor ;;
+              *patch*) BUMP=patch ;;
+              *) echo "::notice::Nothing to release: no PR merged since $last ticked major, minor or patch"; exit 0 ;;
+            esac
+          fi
+          cur=$(sed -n 's/^ *MARKETING_VERSION: //p' project.yml)
+          IFS=. read -r major minor patch <<< "$cur"
+          case "$BUMP" in
+            major) new="$((major + 1)).0.0" ;;
+            minor) new="$major.$((minor + 1)).0" ;;
+            patch) new="$major.$minor.$((patch + 1))" ;;
+          esac
+          awk '/^## \[Unreleased\]/{f=1;next} /^## /{f=0} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::Nothing under ## [Unreleased] in CHANGELOG.md"; exit 1; }
+          day=$(date -u +%F)
+          export new day
+          perl -pi -e 's/^(\s*MARKETING_VERSION:) .*/$1 $ENV{new}/' project.yml
+          perl -pi -e 's/^## \[Unreleased\]$/## [Unreleased]\n\n## [$ENV{new}] - $ENV{day}/' CHANGELOG.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Release v$new"
+          git tag "v$new"
+          echo "version=$new" >> "$GITHUB_OUTPUT"
 
       - name: Install xcodegen
+        if: steps.version.outputs.version
         run: brew install xcodegen
-
-      - name: Stamp the release version into Info.plist
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          REF_NAME: ${{ github.ref_name }}
-        run: '/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${REF_NAME#v}" UnderTheBed/Other/Info.plist'
-
-      - name: Build and zip the app
+      - name: Test
+        if: steps.version.outputs.version
+        run: make test
+      - name: Build
+        if: steps.version.outputs.version
         run: make release
 
-      - name: Keep the zipped app as an artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: UnderTheBed
-          path: build/UnderTheBed.zip
-
-      - name: Publish the GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+      # ponytail: a PR merged during the build makes this push fail. Nothing was pushed, so run the workflow again.
+      - name: Push the version and publish
+        if: steps.version.outputs.version
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REF_NAME: ${{ github.ref_name }}
-        run: gh release create "$REF_NAME" build/UnderTheBed.zip --title "UnderTheBed $REF_NAME" --generate-notes
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          built=$(plutil -extract CFBundleShortVersionString raw build/Build/Products/Release/BeanUnderTheBed.app/Contents/Info.plist)
+          [ "$built" = "$VERSION" ] || { echo "::error::The app says $built, expected $VERSION"; exit 1; }
+          git push --atomic origin HEAD:master "v$VERSION"
+          gh release create "v$VERSION" build/BeanUnderTheBed.zip --verify-tag \
+            --title "BeanUnderTheBed v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
