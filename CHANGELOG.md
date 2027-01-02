@@ -10,6 +10,7 @@ Originally based on Dozer 4.2.0.
 * Apps whose icon belongs to a helper inside them, such as Docker, now hide too.
 * Settings rebuilt in SwiftUI with three tabs: Apps, Hiding and General. The bed icon's size, width and "hide the bed too" settings are gone.
 * Opening UnderTheBed again opens Settings and shows all icons.
+* New app icon: Bean on his box.
 * Built with Swift Package Manager; Sparkle, Carthage and SwiftGen removed.
 * Requires macOS 27. The macOS 26 mode (two or three bed icons, option-click section, hide at launch setting) is gone.
 * New bundle identifier `com.guuzzeji.UnderTheBed`, so it runs next to Dozer. Dozer settings do not carry over.
