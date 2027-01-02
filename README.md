@@ -15,6 +15,12 @@ Bean lives under the bed, and the bed is the notch at the top of your screen. He
 
 UnderTheBed does the same job as Bartender, Ice, Hidden Bar and [Dozer](https://github.com/Mortennn/Dozer), which it was originally based on.
 
+## Meet Bean
+
+<p align="center"><img src="docs/images/bean.jpg" alt="Bean, a white ragdoll cat, asleep on a cardboard box under the bed with one paw hanging over the edge" width="520"></p>
+
+The real Bean, asleep on a box under the bed.
+
 ## At a glance
 
 | | |
